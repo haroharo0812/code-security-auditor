@@ -103,7 +103,7 @@ internal sealed class MainForm : Form
                 "コードセキュリティ検証 " + AuditService.ToolVersion + Environment.NewLine
                 + "AI が作ったものを含む C# WinForms + SQL Server のプログラムを、" + Environment.NewLine
                 + "最新のセキュリティトレンドに基づくルールで検証し、担保レポートと AI 修正指示を作ります。" + Environment.NewLine + Environment.NewLine
-                + "C# / .NET 10 / Windows フォーム / SQL Server 2022 Express",
+                + "C# / .NET 10 / Windows フォーム / SQL Server Express（2022 以降。インストーラーは 2025 を導入）",
                 "バージョン情報", MessageBoxButtons.OK, MessageBoxIcon.Information));
 
         menu.Items.Add(file);

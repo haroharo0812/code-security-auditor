@@ -31,3 +31,6 @@ Desktop.ini
 
 # インストーラーの出力（installer\build-setup.ps1 が作る）
 package/
+
+# 仕様書の中間生成物（docs/仕様書/build_spec.py が作る。画像を絶対パスで参照するため共有しない）
+docs/仕様書/spec.html

@@ -1,0 +1,4 @@
+接続先: localhost\SQLEXPRESS / CodeSecAuditDb
+検証ルール: 190 本 / トレンドの取得元: 11 件 / 稼働環境の製品: 18 件 / 確認ポイント: 31 件
+.NET SDK: 10.0.402（ビルド解析を実行できます）
+SELFTEST=OK

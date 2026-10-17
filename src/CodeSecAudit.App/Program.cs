@@ -22,7 +22,8 @@ internal static class Program
         var config = AppConfig.Load();
         var services = new AppServices(config);
 
-        if (args.Length > 0)
+        var shots = Array.FindIndex(args, a => string.Equals(a, "--shots", StringComparison.OrdinalIgnoreCase));
+        if (args.Length > 0 && shots < 0)
         {
             return RunCommand(services, args);
         }
@@ -55,7 +56,21 @@ internal static class Program
             return 1;
         }
 
-        Application.Run(new MainForm(services));
+        var form = new MainForm(services);
+        if (shots >= 0 && shots + 1 < args.Length)
+        {
+            // 仕様書用の画面撮影（--shots フォルダー [--sample 稼働環境の説明用の対象名] [--scan-target 検証するフォルダー]）
+            string Arg(string name, string fallback)
+            {
+                var index = Array.FindIndex(args, a => string.Equals(a, name, StringComparison.OrdinalIgnoreCase));
+                return index >= 0 && index + 1 < args.Length ? args[index + 1] : fallback;
+            }
+
+            var tour = new ScreenTour(form, args[shots + 1], Arg("--sample", "説明用サンプル（旧版の環境）"), Arg("--scan-target", Environment.CurrentDirectory));
+            form.Shown += async (_, _) => await tour.RunAsync();
+        }
+
+        Application.Run(form);
         return 0;
     }
 

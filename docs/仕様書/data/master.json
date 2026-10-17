@@ -1,0 +1,2376 @@
+{
+    "rules":  [
+                  {
+                      "rule_id":  "CSA-BIN-001",
+                      "title":  "[成果物] 危険なシリアライザーが組み込まれている",
+                      "category":  "デシリアライズ",
+                      "cwe":  "CWE-502",
+                      "owasp":  "A08:2025",
+                      "ca_rule":  "",
+                      "detector":  "BinaryApi",
+                      "file_glob":  "",
+                      "severity":  "4",
+                      "base_severity":  "4",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BIN-002",
+                      "title":  "[成果物] 弱い暗号・ハッシュのクラスを使っている",
+                      "category":  "暗号",
+                      "cwe":  "CWE-327",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "",
+                      "detector":  "BinaryApi",
+                      "file_glob":  "",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BIN-003",
+                      "title":  "[成果物] 非推奨の System.Data.SqlClient を組み込んでいる",
+                      "category":  "サプライチェーン",
+                      "cwe":  "CWE-1104",
+                      "owasp":  "A03:2025",
+                      "ca_rule":  "",
+                      "detector":  "BinaryApi",
+                      "file_glob":  "",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BIN-004",
+                      "title":  "[成果物] 証明書の検証を無効にする API を使っている",
+                      "category":  "通信",
+                      "cwe":  "CWE-295",
+                      "owasp":  "A07:2025",
+                      "ca_rule":  "",
+                      "detector":  "BinaryApi",
+                      "file_glob":  "",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BIN-005",
+                      "title":  "[成果物] 外部プロセスを起動できる",
+                      "category":  "棚卸し",
+                      "cwe":  "CWE-78",
+                      "owasp":  "A05:2025",
+                      "ca_rule":  "",
+                      "detector":  "BinaryApi",
+                      "file_glob":  "",
+                      "severity":  "0",
+                      "base_severity":  "0",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BIN-006",
+                      "title":  "[成果物] 外部ファイルからアセンブリを読み込める",
+                      "category":  "整合性",
+                      "cwe":  "CWE-829",
+                      "owasp":  "A08:2025",
+                      "ca_rule":  "",
+                      "detector":  "BinaryApi",
+                      "file_glob":  "",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BIN-010",
+                      "title":  "[成果物] 秘密情報が埋め込まれている",
+                      "category":  "認証情報",
+                      "cwe":  "CWE-798",
+                      "owasp":  "A07:2025",
+                      "ca_rule":  "",
+                      "detector":  "BinaryString",
+                      "file_glob":  "",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BIN-020",
+                      "title":  "[成果物] Debug 構成でビルドされている",
+                      "category":  "設定",
+                      "cwe":  "CWE-489",
+                      "owasp":  "A02:2025",
+                      "ca_rule":  "",
+                      "detector":  "BinaryApi",
+                      "file_glob":  "",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BIN-021",
+                      "title":  "[成果物] デジタル署名が無い",
+                      "category":  "整合性",
+                      "cwe":  "CWE-353",
+                      "owasp":  "A08:2025",
+                      "ca_rule":  "",
+                      "detector":  "BinaryApi",
+                      "file_glob":  "",
+                      "severity":  "0",
+                      "base_severity":  "0",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BLD-2100",
+                      "title":  "[ビルド] SQL クエリのセキュリティ確認（CA2100）",
+                      "category":  "インジェクション",
+                      "cwe":  "CWE-89",
+                      "owasp":  "A05:2025",
+                      "ca_rule":  "CA2100",
+                      "detector":  "BuildDiagnostic",
+                      "file_glob":  "",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BLD-3001",
+                      "title":  "[ビルド] SQL インジェクションの流れ（CA3001）",
+                      "category":  "インジェクション",
+                      "cwe":  "CWE-89",
+                      "owasp":  "A05:2025",
+                      "ca_rule":  "CA3001",
+                      "detector":  "BuildDiagnostic",
+                      "file_glob":  "",
+                      "severity":  "4",
+                      "base_severity":  "4",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BLD-3003",
+                      "title":  "[ビルド] ファイルパスのインジェクション（CA3003）",
+                      "category":  "インジェクション",
+                      "cwe":  "CWE-22",
+                      "owasp":  "A01:2025",
+                      "ca_rule":  "CA3003",
+                      "detector":  "BuildDiagnostic",
+                      "file_glob":  "",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BLD-3006",
+                      "title":  "[ビルド] OS コマンドのインジェクション（CA3006）",
+                      "category":  "インジェクション",
+                      "cwe":  "CWE-78",
+                      "owasp":  "A05:2025",
+                      "ca_rule":  "CA3006",
+                      "detector":  "BuildDiagnostic",
+                      "file_glob":  "",
+                      "severity":  "4",
+                      "base_severity":  "4",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BLD-CERT",
+                      "title":  "[ビルド] 証明書の検証を無効にしている（CA5359）",
+                      "category":  "通信",
+                      "cwe":  "CWE-295",
+                      "owasp":  "A07:2025",
+                      "ca_rule":  "CA5359",
+                      "detector":  "BuildDiagnostic",
+                      "file_glob":  "",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BLD-DES",
+                      "title":  "[ビルド] 危険なデシリアライズ（CA23xx）",
+                      "category":  "デシリアライズ",
+                      "cwe":  "CWE-502",
+                      "owasp":  "A08:2025",
+                      "ca_rule":  "CA2300;CA2326;CA2350",
+                      "detector":  "BuildDiagnostic",
+                      "file_glob":  "",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BLD-NUAUDIT",
+                      "title":  "[ビルド] 既知の脆弱性があるパッケージ（NU1901〜NU1904）",
+                      "category":  "サプライチェーン",
+                      "cwe":  "CWE-1395",
+                      "owasp":  "A03:2025",
+                      "ca_rule":  "",
+                      "detector":  "BuildDiagnostic",
+                      "file_glob":  "",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BLD-OBS",
+                      "title":  "[ビルド] 危険として廃止された API（SYSLIB）",
+                      "category":  "暗号",
+                      "cwe":  "CWE-477",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "",
+                      "detector":  "BuildDiagnostic",
+                      "file_glob":  "",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BLD-OTHER",
+                      "title":  "[ビルド] その他のセキュリティ警告（CA21xx / CA23xx / CA3xxx / CA5xxx）",
+                      "category":  "その他",
+                      "cwe":  "",
+                      "owasp":  "",
+                      "ca_rule":  "",
+                      "detector":  "BuildDiagnostic",
+                      "file_glob":  "",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-BLD-XML",
+                      "title":  "[ビルド] 安全でない XML 処理（CA3075 / CA3077）",
+                      "category":  "設定",
+                      "cwe":  "CWE-611",
+                      "owasp":  "A02:2025",
+                      "ca_rule":  "CA3075;CA3077",
+                      "detector":  "BuildDiagnostic",
+                      "file_glob":  "",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CMD-001",
+                      "title":  "外部プロセスの引数を連結・補間で組み立てている",
+                      "category":  "インジェクション",
+                      "cwe":  "CWE-78",
+                      "owasp":  "A05:2025",
+                      "ca_rule":  "CA3006",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CMD-002",
+                      "title":  "cmd.exe /c を経由してコマンドを実行している",
+                      "category":  "インジェクション",
+                      "cwe":  "CWE-78",
+                      "owasp":  "A05:2025",
+                      "ca_rule":  "",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "3",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CON-001",
+                      "title":  "SQL Server への接続を暗号化していない（Encrypt=False）",
+                      "category":  "通信",
+                      "cwe":  "CWE-319",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs;*.config;*.json;*.xml;*.settings;*.pubxml",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CON-002",
+                      "title":  "サーバー証明書を検証せずに接続している（TrustServerCertificate=True）",
+                      "category":  "通信",
+                      "cwe":  "CWE-295",
+                      "owasp":  "A07:2025",
+                      "ca_rule":  "",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs;*.config;*.json;*.xml;*.settings;*.pubxml",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CON-003",
+                      "title":  "SQL Server に sa（最高権限）で接続している",
+                      "category":  "権限",
+                      "cwe":  "CWE-250",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs;*.config;*.json;*.xml;*.settings;*.pubxml",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CON-004",
+                      "title":  "接続後もパスワードを保持する設定（Persist Security Info=True）",
+                      "category":  "認証情報",
+                      "cwe":  "CWE-522",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs;*.config;*.json;*.xml;*.settings;*.pubxml",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CON-005",
+                      "title":  "接続文字列を文字列連結で組み立てている",
+                      "category":  "インジェクション",
+                      "cwe":  "CWE-99",
+                      "owasp":  "A05:2025",
+                      "ca_rule":  "",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CRY-001",
+                      "title":  "弱いハッシュ（MD5 / SHA-1）を使っている",
+                      "category":  "暗号",
+                      "cwe":  "CWE-328",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "CA5350;CA5351",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CRY-002",
+                      "title":  "弱い暗号（DES / 3DES / RC2）を使っている",
+                      "category":  "暗号",
+                      "cwe":  "CWE-327",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "CA5351",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CRY-003",
+                      "title":  "暗号モードに ECB を使っている",
+                      "category":  "暗号",
+                      "cwe":  "CWE-327",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "CA5358",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CRY-004",
+                      "title":  "暗号の鍵・IV をコードに書き込んでいる",
+                      "category":  "暗号",
+                      "cwe":  "CWE-321",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "CA5390",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CRY-005",
+                      "title":  "暗号用途に使えない乱数（System.Random）を使っている",
+                      "category":  "暗号",
+                      "cwe":  "CWE-338",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "CA5394",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CRY-006",
+                      "title":  "PBKDF2 の反復回数・ハッシュ関数が弱い",
+                      "category":  "暗号",
+                      "cwe":  "CWE-916",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "CA5387;CA5388",
+                      "detector":  "Analyzer",
+                      "file_glob":  "",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CRY-007",
+                      "title":  "パスワードを高速なハッシュでそのまま保存している",
+                      "category":  "暗号",
+                      "cwe":  "CWE-916",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CRY-008",
+                      "title":  "RSA の鍵長が短い",
+                      "category":  "暗号",
+                      "cwe":  "CWE-326",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "CA5385",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CTR-001",
+                      "title":  "[コンテナー] DB の管理者パスワードを定義に直書きしている",
+                      "category":  "認証情報",
+                      "cwe":  "CWE-798",
+                      "owasp":  "A07:2025",
+                      "ca_rule":  "",
+                      "detector":  "ConfigPattern",
+                      "file_glob":  "*.yml;*.yaml;Dockerfile;Containerfile;*.env",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CTR-002",
+                      "title":  "[コンテナー] DB を認証なし・空パスワードで起動している",
+                      "category":  "認証",
+                      "cwe":  "CWE-306",
+                      "owasp":  "A07:2025",
+                      "ca_rule":  "",
+                      "detector":  "ConfigPattern",
+                      "file_glob":  "*.yml;*.yaml;Dockerfile;Containerfile;*.env",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-CTR-003",
+                      "title":  "[コンテナー] DB のイメージの版を固定していない（latest / タグなし）",
+                      "category":  "サプライチェーン",
+                      "cwe":  "CWE-1357",
+                      "owasp":  "A03:2025",
+                      "ca_rule":  "",
+                      "detector":  "ConfigPattern",
+                      "file_glob":  "*.yml;*.yaml;Dockerfile;Containerfile",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DB2-001",
+                      "title":  "[Db2] 管理権限（DBADM / SECADM など）を付与している",
+                      "category":  "権限",
+                      "cwe":  "CWE-269",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DBC-001",
+                      "title":  "DB への接続を暗号化していない（SSL Mode=Disable / None）",
+                      "category":  "通信",
+                      "cwe":  "CWE-319",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs;*.config;*.json;*.xml;*.settings;*.pubxml;*.yml;*.yaml",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DBC-002",
+                      "title":  "DB サーバーの証明書を検証していない（SSL Mode=Prefer / Require など）",
+                      "category":  "通信",
+                      "cwe":  "CWE-295",
+                      "owasp":  "A07:2025",
+                      "ca_rule":  "",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs;*.config;*.json;*.xml;*.settings;*.pubxml;*.yml;*.yaml",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DBC-003",
+                      "title":  "MySQL の公開鍵の取得を許可している（AllowPublicKeyRetrieval=true）",
+                      "category":  "通信",
+                      "cwe":  "CWE-295",
+                      "owasp":  "A07:2025",
+                      "ca_rule":  "",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs;*.config;*.json;*.xml;*.settings;*.pubxml;*.yml;*.yaml",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DBC-004",
+                      "title":  "クライアントのファイルをサーバーへ送る機能を有効にしている（AllowLoadLocalInfile）",
+                      "category":  "設定",
+                      "cwe":  "CWE-73",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs;*.config;*.json;*.xml;*.settings;*.pubxml;*.yml;*.yaml",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DBC-005",
+                      "title":  "DB のエラー詳細やパラメーター値をログ・例外に出している（Npgsql）",
+                      "category":  "ログ",
+                      "cwe":  "CWE-532",
+                      "owasp":  "A09:2025",
+                      "ca_rule":  "",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs;*.config;*.json;*.xml;*.settings;*.pubxml;*.yml;*.yaml",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DBC-006",
+                      "title":  "DB の管理者アカウントで接続している（postgres / root / SYS / SYSTEM / SYSDBA など）",
+                      "category":  "権限",
+                      "cwe":  "CWE-250",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs;*.config;*.json;*.xml;*.settings;*.pubxml;*.yml;*.yaml",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DBC-007",
+                      "title":  "Oracle の接続記述子が TCPS（TLS）でない",
+                      "category":  "通信",
+                      "cwe":  "CWE-319",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs;*.config;*.json;*.xml;*.settings;*.pubxml;*.yml;*.yaml",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DBC-008",
+                      "title":  "SQLite の拡張機能（ネイティブコード）を読み込んでいる",
+                      "category":  "整合性",
+                      "cwe":  "CWE-829",
+                      "owasp":  "A08:2025",
+                      "ca_rule":  "",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DEP-001",
+                      "title":  "既知の脆弱性があるパッケージを使っている",
+                      "category":  "サプライチェーン",
+                      "cwe":  "CWE-1395",
+                      "owasp":  "A03:2025",
+                      "ca_rule":  "",
+                      "detector":  "Dependency",
+                      "file_glob":  "",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DEP-002",
+                      "title":  "非推奨のパッケージを使っている",
+                      "category":  "サプライチェーン",
+                      "cwe":  "CWE-1104",
+                      "owasp":  "A03:2025",
+                      "ca_rule":  "",
+                      "detector":  "Dependency",
+                      "file_glob":  "",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DEP-003",
+                      "title":  "nuget.org に存在しないパッケージを参照している",
+                      "category":  "サプライチェーン",
+                      "cwe":  "CWE-1357",
+                      "owasp":  "A03:2025",
+                      "ca_rule":  "",
+                      "detector":  "Dependency",
+                      "file_glob":  "",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DEP-004",
+                      "title":  "nuget.org に存在しないバージョンを参照している",
+                      "category":  "サプライチェーン",
+                      "cwe":  "CWE-1357",
+                      "owasp":  "A03:2025",
+                      "ca_rule":  "",
+                      "detector":  "Dependency",
+                      "file_glob":  "",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DES-001",
+                      "title":  "危険なシリアライザー（BinaryFormatter など）を使っている",
+                      "category":  "デシリアライズ",
+                      "cwe":  "CWE-502",
+                      "owasp":  "A08:2025",
+                      "ca_rule":  "CA2300;CA2301;CA2310;CA2315",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "4",
+                      "base_severity":  "4",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DES-002",
+                      "title":  "Json.NET の TypeNameHandling を有効にしている",
+                      "category":  "デシリアライズ",
+                      "cwe":  "CWE-502",
+                      "owasp":  "A08:2025",
+                      "ca_rule":  "CA2326;CA2327;CA2328",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DES-003",
+                      "title":  "JavaScriptSerializer に SimpleTypeResolver を渡している",
+                      "category":  "デシリアライズ",
+                      "cwe":  "CWE-502",
+                      "owasp":  "A08:2025",
+                      "ca_rule":  "CA2321;CA2322",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-DLL-001",
+                      "title":  "LoadLibrary に相対パスの DLL 名を渡している",
+                      "category":  "整合性",
+                      "cwe":  "CWE-427",
+                      "owasp":  "A08:2025",
+                      "ca_rule":  "CA5392",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-ENV-001",
+                      "title":  "[稼働環境] サポートが終了した（終了間近の）OS・DB・ランタイムで動かす",
+                      "category":  "サプライチェーン",
+                      "cwe":  "CWE-1104",
+                      "owasp":  "A03:2025",
+                      "ca_rule":  "",
+                      "detector":  "Environment",
+                      "file_glob":  "",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-ENV-002",
+                      "title":  "[稼働環境] 最新のパッチが当たっていない",
+                      "category":  "サプライチェーン",
+                      "cwe":  "CWE-1395",
+                      "owasp":  "A03:2025",
+                      "ca_rule":  "",
+                      "detector":  "Environment",
+                      "file_glob":  "",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-ENV-003",
+                      "title":  "[稼働環境] 既知の CVE が当てはまる版で動かす",
+                      "category":  "サプライチェーン",
+                      "cwe":  "CWE-1395",
+                      "owasp":  "A03:2025",
+                      "ca_rule":  "",
+                      "detector":  "Environment",
+                      "file_glob":  "",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-ENV-004",
+                      "title":  "[稼働環境] OS・DB の確認ポイントが要対応",
+                      "category":  "設定",
+                      "cwe":  "CWE-1188",
+                      "owasp":  "A02:2025",
+                      "ca_rule":  "",
+                      "detector":  "Environment",
+                      "file_glob":  "",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-ERR-001",
+                      "title":  "例外の詳細（スタックトレース）を画面に表示している",
+                      "category":  "例外処理",
+                      "cwe":  "CWE-209",
+                      "owasp":  "A10:2025",
+                      "ca_rule":  "",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-ERR-002",
+                      "title":  "例外メッセージをそのまま画面に表示している",
+                      "category":  "例外処理",
+                      "cwe":  "CWE-209",
+                      "owasp":  "A10:2025",
+                      "ca_rule":  "",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-ERR-003",
+                      "title":  "例外を握りつぶしている（空の catch）",
+                      "category":  "例外処理",
+                      "cwe":  "CWE-390",
+                      "owasp":  "A10:2025",
+                      "ca_rule":  "",
+                      "detector":  "Analyzer",
+                      "file_glob":  "",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-ERR-004",
+                      "title":  "セキュリティ対応の TODO が残っている",
+                      "category":  "設計",
+                      "cwe":  "CWE-546",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "Analyzer",
+                      "file_glob":  "",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-MSCF-001",
+                      "title":  "[SQL Server on Linux] mssql.conf で暗号化を強制していない／古い TLS を許している",
+                      "category":  "通信",
+                      "cwe":  "CWE-319",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "",
+                      "detector":  "ConfigPattern",
+                      "file_glob":  "mssql*.conf",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-MSS-001",
+                      "title":  "[SQL Server] 危険なサーバー機能を有効にしている（OLE オートメーション・アドホック分散クエリ・CLR）",
+                      "category":  "設定",
+                      "cwe":  "CWE-250",
+                      "owasp":  "A02:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-MSS-002",
+                      "title":  "[SQL Server] OLE オートメーション・アドホックの外部データ参照を使っている",
+                      "category":  "整合性",
+                      "cwe":  "CWE-829",
+                      "owasp":  "A08:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-MY-001",
+                      "title":  "[MySQL / MariaDB] 連結した文字列を PREPARE で実行している",
+                      "category":  "インジェクション",
+                      "cwe":  "CWE-89",
+                      "owasp":  "A05:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-MY-002",
+                      "title":  "[MySQL / MariaDB] サーバー・クライアントのファイルを読み書きしている",
+                      "category":  "設定",
+                      "cwe":  "CWE-73",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-MY-003",
+                      "title":  "[MySQL / MariaDB] 過剰な権限（ALL ON *.*・GRANT OPTION・任意のホスト）を与えている",
+                      "category":  "権限",
+                      "cwe":  "CWE-269",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-MY-004",
+                      "title":  "[MySQL / MariaDB] 共有ライブラリの関数（UDF）を登録している",
+                      "category":  "整合性",
+                      "cwe":  "CWE-829",
+                      "owasp":  "A08:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-MY-005",
+                      "title":  "[MySQL / MariaDB] 定義者権限（DEFINER=root / SQL SECURITY DEFINER）で動かしている",
+                      "category":  "権限",
+                      "cwe":  "CWE-250",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-MYCF-001",
+                      "title":  "[MySQL / MariaDB] 権限の確認を止める設定（skip-grant-tables）",
+                      "category":  "認証",
+                      "cwe":  "CWE-306",
+                      "owasp":  "A07:2025",
+                      "ca_rule":  "",
+                      "detector":  "ConfigPattern",
+                      "file_glob":  "*.cnf;*.ini",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-MYCF-002",
+                      "title":  "[MySQL / MariaDB] ファイルの読み書きを広く許す設定（local_infile・secure_file_priv）",
+                      "category":  "設定",
+                      "cwe":  "CWE-73",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "ConfigPattern",
+                      "file_glob":  "*.cnf;*.ini",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-MYCF-003",
+                      "title":  "[MySQL / MariaDB] 通信の保護が弱い設定（TLS 任意・証明書検証なし・全アドレス待ち受け）",
+                      "category":  "通信",
+                      "cwe":  "CWE-319",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "",
+                      "detector":  "ConfigPattern",
+                      "file_glob":  "*.cnf;*.ini",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-MYCF-004",
+                      "title":  "[MySQL] 古い認証方式（mysql_native_password）を使っている",
+                      "category":  "認証",
+                      "cwe":  "CWE-916",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "",
+                      "detector":  "ConfigPattern",
+                      "file_glob":  "*.cnf;*.ini",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-NET-001",
+                      "title":  "サーバー証明書の検証を無効にしている",
+                      "category":  "通信",
+                      "cwe":  "CWE-295",
+                      "owasp":  "A07:2025",
+                      "ca_rule":  "CA5359",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-NET-002",
+                      "title":  "古い TLS / SSL を指定している",
+                      "category":  "通信",
+                      "cwe":  "CWE-757",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "CA5364;CA5397;CA5398",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-NET-003",
+                      "title":  "平文の http:// で通信している",
+                      "category":  "通信",
+                      "cwe":  "CWE-319",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-ORA-001",
+                      "title":  "[Oracle / Db2] EXECUTE IMMEDIATE / DBMS_SQL に文字列を連結している",
+                      "category":  "インジェクション",
+                      "cwe":  "CWE-89",
+                      "owasp":  "A05:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-ORA-002",
+                      "title":  "[Oracle] DBA ロール・ANY 権限など強い権限を付与している",
+                      "category":  "権限",
+                      "cwe":  "CWE-269",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-ORA-003",
+                      "title":  "[Oracle] ネットワーク ACL で全ホストへの接続を許している",
+                      "category":  "権限",
+                      "cwe":  "CWE-918",
+                      "owasp":  "A01:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "3",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-ORCF-001",
+                      "title":  "[Oracle] sqlnet.ora で暗号化・改ざん検知を必須にしていない／弱い暗号を許している",
+                      "category":  "通信",
+                      "cwe":  "CWE-319",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "",
+                      "detector":  "ConfigPattern",
+                      "file_glob":  "sqlnet*.ora",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-ORCF-002",
+                      "title":  "[Oracle] 古いパスワード検証子を許している（ALLOWED_LOGON_VERSION_SERVER）",
+                      "category":  "認証",
+                      "cwe":  "CWE-916",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "",
+                      "detector":  "ConfigPattern",
+                      "file_glob":  "sqlnet*.ora",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PG-001",
+                      "title":  "[PostgreSQL] EXECUTE に文字列を連結して動的 SQL を作っている",
+                      "category":  "インジェクション",
+                      "cwe":  "CWE-89",
+                      "owasp":  "A05:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PG-002",
+                      "title":  "[PostgreSQL] COPY … PROGRAM で OS コマンドを実行している",
+                      "category":  "インジェクション",
+                      "cwe":  "CWE-78",
+                      "owasp":  "A05:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PG-003",
+                      "title":  "[PostgreSQL] 信頼されない言語（plpython3u など）で関数を作っている",
+                      "category":  "インジェクション",
+                      "cwe":  "CWE-94",
+                      "owasp":  "A05:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PG-004",
+                      "title":  "[PostgreSQL] サーバーのファイル・コマンドに触れるロールを付与している",
+                      "category":  "権限",
+                      "cwe":  "CWE-250",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PG-005",
+                      "title":  "[PostgreSQL] SUPERUSER / CREATEROLE / BYPASSRLS を与えている",
+                      "category":  "権限",
+                      "cwe":  "CWE-269",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PG-006",
+                      "title":  "[PostgreSQL] SECURITY DEFINER の関数に search_path の固定が無い",
+                      "category":  "整合性",
+                      "cwe":  "CWE-427",
+                      "owasp":  "A08:2025",
+                      "ca_rule":  "",
+                      "detector":  "Analyzer",
+                      "file_glob":  "",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PGCF-001",
+                      "title":  "[PostgreSQL] pg_hba.conf で trust / password 認証を使っている",
+                      "category":  "認証",
+                      "cwe":  "CWE-287",
+                      "owasp":  "A07:2025",
+                      "ca_rule":  "",
+                      "detector":  "ConfigPattern",
+                      "file_glob":  "pg_hba*.conf",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PGCF-002",
+                      "title":  "[PostgreSQL] pg_hba.conf で md5 認証を使っている",
+                      "category":  "認証",
+                      "cwe":  "CWE-916",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "",
+                      "detector":  "ConfigPattern",
+                      "file_glob":  "pg_hba*.conf",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PGCF-003",
+                      "title":  "[PostgreSQL] 暗号化しない接続をすべてのアドレスから許している",
+                      "category":  "通信",
+                      "cwe":  "CWE-319",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "",
+                      "detector":  "ConfigPattern",
+                      "file_glob":  "pg_hba*.conf",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PGCF-004",
+                      "title":  "[PostgreSQL] postgresql.conf の危険な設定（ssl=off・md5・全アドレス待ち受け・全文ログ）",
+                      "category":  "設定",
+                      "cwe":  "CWE-319",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "",
+                      "detector":  "ConfigPattern",
+                      "file_glob":  "postgresql*.conf",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PRJ-001",
+                      "title":  "プロジェクト設定でセキュリティ警告を無効にしている（NoWarn）",
+                      "category":  "設定",
+                      "cwe":  "CWE-1188",
+                      "owasp":  "A02:2025",
+                      "ca_rule":  "",
+                      "detector":  "ProjectPattern",
+                      "file_glob":  "",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PRJ-002",
+                      "title":  "NuGet の脆弱性監査を無効にしている",
+                      "category":  "サプライチェーン",
+                      "cwe":  "CWE-1395",
+                      "owasp":  "A03:2025",
+                      "ca_rule":  "",
+                      "detector":  "ProjectPattern",
+                      "file_glob":  "",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PRJ-003",
+                      "title":  "サポートが終了した（または間もなく終了する）.NET を使っている",
+                      "category":  "サプライチェーン",
+                      "cwe":  "CWE-1104",
+                      "owasp":  "A03:2025",
+                      "ca_rule":  "",
+                      "detector":  "Analyzer",
+                      "file_glob":  "",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PRJ-004",
+                      "title":  "unsafe コードを許可している",
+                      "category":  "メモリ安全",
+                      "cwe":  "CWE-119",
+                      "owasp":  "",
+                      "ca_rule":  "",
+                      "detector":  "ProjectPattern",
+                      "file_glob":  "",
+                      "severity":  "2",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PRJ-005",
+                      "title":  "BinaryFormatter を有効化する設定がある",
+                      "category":  "デシリアライズ",
+                      "cwe":  "CWE-502",
+                      "owasp":  "A08:2025",
+                      "ca_rule":  "",
+                      "detector":  "ProjectPattern",
+                      "file_glob":  "",
+                      "severity":  "4",
+                      "base_severity":  "4",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PRJ-006",
+                      "title":  "BinaryFormatter の互換パッケージを参照している",
+                      "category":  "デシリアライズ",
+                      "cwe":  "CWE-502",
+                      "owasp":  "A08:2025",
+                      "ca_rule":  "",
+                      "detector":  "ProjectPattern",
+                      "file_glob":  "",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PRJ-007",
+                      "title":  ".NET のコード分析を無効にしている",
+                      "category":  "設定",
+                      "cwe":  "CWE-1188",
+                      "owasp":  "A02:2025",
+                      "ca_rule":  "",
+                      "detector":  "ProjectPattern",
+                      "file_glob":  "",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-PTH-001",
+                      "title":  "画面の入力値をそのままファイルパスに使っている",
+                      "category":  "インジェクション",
+                      "cwe":  "CWE-22",
+                      "owasp":  "A01:2025",
+                      "ca_rule":  "CA3003",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "3",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-RDS-001",
+                      "title":  "正規表現にタイムアウトが無い",
+                      "category":  "可用性",
+                      "cwe":  "CWE-1333",
+                      "owasp":  "",
+                      "ca_rule":  "",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "0",
+                      "base_severity":  "0",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-RFX-001",
+                      "title":  "外部ファイルからアセンブリを読み込んでいる",
+                      "category":  "整合性",
+                      "cwe":  "CWE-829",
+                      "owasp":  "A08:2025",
+                      "ca_rule":  "",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SEC-001",
+                      "title":  "パスワード・API キーなどの秘密情報を書き込んでいる",
+                      "category":  "認証情報",
+                      "cwe":  "CWE-798",
+                      "owasp":  "A07:2025",
+                      "ca_rule":  "",
+                      "detector":  "Analyzer",
+                      "file_glob":  "",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SEC-002",
+                      "title":  "設定（Properties.Settings）にパスワードを保存している",
+                      "category":  "認証情報",
+                      "cwe":  "CWE-312",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SEC-003",
+                      "title":  "ログ・コンソールに秘密情報を出力している",
+                      "category":  "ログ",
+                      "cwe":  "CWE-532",
+                      "owasp":  "A09:2025",
+                      "ca_rule":  "",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SEC-004",
+                      "title":  "パスワードを平文で保存・照合している疑い",
+                      "category":  "認証情報",
+                      "cwe":  "CWE-256",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SEC-005",
+                      "title":  "パスワード入力欄が伏せ字になっていない",
+                      "category":  "認証情報",
+                      "cwe":  "CWE-549",
+                      "owasp":  "A07:2025",
+                      "ca_rule":  "",
+                      "detector":  "Analyzer",
+                      "file_glob":  "",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SQL-001",
+                      "title":  "SQL を文字列の連結・補間で組み立てている",
+                      "category":  "インジェクション",
+                      "cwe":  "CWE-89",
+                      "owasp":  "A05:2025",
+                      "ca_rule":  "CA2100;CA3001",
+                      "detector":  "Analyzer",
+                      "file_glob":  "",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SQL-002",
+                      "title":  "ストアド/スクリプト内で動的 SQL を EXEC(@変数) で実行している",
+                      "category":  "インジェクション",
+                      "cwe":  "CWE-89",
+                      "owasp":  "A05:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SQL-003",
+                      "title":  "スクリプト内で引数を連結して SQL 文を作っている",
+                      "category":  "インジェクション",
+                      "cwe":  "CWE-89",
+                      "owasp":  "A05:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "",
+                      "severity":  "4",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SQL-004",
+                      "title":  "xp_cmdshell を使っている／有効にしている",
+                      "category":  "権限",
+                      "cwe":  "CWE-78",
+                      "owasp":  "A05:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "",
+                      "severity":  "4",
+                      "base_severity":  "4",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SQL-005",
+                      "title":  "public / guest に権限を付与している",
+                      "category":  "権限",
+                      "cwe":  "CWE-732",
+                      "owasp":  "A01:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SQL-006",
+                      "title":  "TRUSTWORTHY を ON にしている",
+                      "category":  "設定",
+                      "cwe":  "CWE-250",
+                      "owasp":  "A02:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SQL-007",
+                      "title":  "アプリのユーザーに db_owner / sysadmin を与えている",
+                      "category":  "権限",
+                      "cwe":  "CWE-269",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SQL-008",
+                      "title":  "SQL スクリプトにログインのパスワードを書き込んでいる",
+                      "category":  "認証情報",
+                      "cwe":  "CWE-798",
+                      "owasp":  "A07:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SQL-009",
+                      "title":  "パスワードポリシーを無効にしてログインを作っている",
+                      "category":  "認証",
+                      "cwe":  "CWE-521",
+                      "owasp":  "A07:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SQL-010",
+                      "title":  "SQL で弱いハッシュ・暗号（MD5 / SHA-1 / DES）を使っている",
+                      "category":  "暗号",
+                      "cwe":  "CWE-328",
+                      "owasp":  "A04:2025",
+                      "ca_rule":  "",
+                      "detector":  "SqlScriptPattern",
+                      "file_glob":  "*.sql",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SQLC-001",
+                      "title":  "非推奨の System.Data.SqlClient を使っている",
+                      "category":  "サプライチェーン",
+                      "cwe":  "CWE-1104",
+                      "owasp":  "A03:2025",
+                      "ca_rule":  "",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SUP-001",
+                      "title":  "#pragma でセキュリティ警告を抑止している",
+                      "category":  "設定",
+                      "cwe":  "CWE-1188",
+                      "owasp":  "A02:2025",
+                      "ca_rule":  "",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-SUP-002",
+                      "title":  "SuppressMessage でセキュリティ警告を抑止している",
+                      "category":  "設定",
+                      "cwe":  "CWE-1188",
+                      "owasp":  "A02:2025",
+                      "ca_rule":  "",
+                      "detector":  "TextPattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-WIN-001",
+                      "title":  "[Windows] 常に管理者権限で起動する設定（requireAdministrator）",
+                      "category":  "権限",
+                      "cwe":  "CWE-250",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "ConfigPattern",
+                      "file_glob":  "*.manifest",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-WIN-002",
+                      "title":  "[Windows] DPAPI をマシン単位（LocalMachine）で使っている",
+                      "category":  "認証情報",
+                      "cwe":  "CWE-522",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "2",
+                      "base_severity":  "2",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-WIN-003",
+                      "title":  "[Windows] 一時フォルダーに決まった名前のファイルを作っている",
+                      "category":  "設定",
+                      "cwe":  "CWE-377",
+                      "owasp":  "A01:2025",
+                      "ca_rule":  "",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-WIN-004",
+                      "title":  "[Windows] レジストリの HKLM に書き込んでいる",
+                      "category":  "権限",
+                      "cwe":  "CWE-250",
+                      "owasp":  "A06:2025",
+                      "ca_rule":  "",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "1",
+                      "base_severity":  "1",
+                      "origin":  "builtin"
+                  },
+                  {
+                      "rule_id":  "CSA-XML-001",
+                      "title":  "XML の外部エンティティ（DTD）の処理を有効にしている",
+                      "category":  "設定",
+                      "cwe":  "CWE-611",
+                      "owasp":  "A02:2025",
+                      "ca_rule":  "CA3075;CA3077",
+                      "detector":  "CodePattern",
+                      "file_glob":  "*.cs",
+                      "severity":  "3",
+                      "base_severity":  "3",
+                      "origin":  "builtin"
+                  }
+              ],
+    "trendRules":  [
+                       {
+                           "n":  "65"
+                       }
+                   ],
+    "sources":  [
+                    {
+                        "code":  "cisa-kev",
+                        "name":  "CISA Known Exploited Vulnerabilities（KEV）",
+                        "publisher":  "米国 CISA（サイバーセキュリティ・インフラセキュリティ庁）",
+                        "url":  "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+                        "kind":  "CisaKev",
+                        "trust_note":  "米国政府機関が「実際に悪用された」と確認した脆弱性だけを載せる一覧（CC0）。直近 1 年に追加された項目の CWE を数え、今まさに狙われている弱点の種類を知る。",
+                        "sort_order":  "10"
+                    },
+                    {
+                        "code":  "cwe-top25",
+                        "name":  "CWE Top 25 Most Dangerous Software Weaknesses（2025）",
+                        "publisher":  "MITRE（CWE 運営）",
+                        "url":  "https://cwe-api.mitre.org/api/v1/cwe/view/1435",
+                        "kind":  "CweTop25",
+                        "trust_note":  "CWE を運営する MITRE が、実際の脆弱性データ（NVD・KEV）から算出する危険な弱点の順位。ビュー ID は年ごとに変わる（2025 年版 = 1435）。",
+                        "sort_order":  "20"
+                    },
+                    {
+                        "code":  "owasp-top10",
+                        "name":  "OWASP Top 10:2025",
+                        "publisher":  "OWASP Foundation",
+                        "url":  "https://raw.githubusercontent.com/OWASP/Top10/master/2025/docs/en/index.md",
+                        "kind":  "OwaspTop10",
+                        "trust_note":  "アプリケーションセキュリティの国際的な非営利団体による、リスク分類の標準。各分類に対応する CWE の一覧で、ルールの分類を最新に合わせる。",
+                        "sort_order":  "30"
+                    },
+                    {
+                        "code":  "dotnet-security-rules",
+                        "name":  ".NET コード分析のセキュリティ規則",
+                        "publisher":  "Microsoft（dotnet/docs）",
+                        "url":  "https://raw.githubusercontent.com/dotnet/docs/main/docs/fundamentals/code-analysis/quality-rules/security-warnings.md",
+                        "kind":  "DotNetSecurityRules",
+                        "trust_note":  "C# のコンパイラーに組み込まれた Microsoft 公式のセキュリティ解析ルールの一覧（Microsoft Learn の原稿）。新しいルールが増えたら検証ルールに取り込む。",
+                        "sort_order":  "40"
+                    },
+                    {
+                        "code":  "dotnet-releases",
+                        "name":  ".NET のリリースとサポート期限",
+                        "publisher":  "Microsoft（.NET チーム）",
+                        "url":  "https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json",
+                        "kind":  "DotNetReleases",
+                        "trust_note":  ".NET の公式リリース情報。各バージョンのサポート終了日で、対象プログラムが更新の切れたランタイムを使っていないかを判定する。",
+                        "sort_order":  "50"
+                    },
+                    {
+                        "code":  "nuget-vulnerabilities",
+                        "name":  "NuGet 既知の脆弱性フィード",
+                        "publisher":  "Microsoft（nuget.org / GitHub Advisory Database）",
+                        "url":  "https://api.nuget.org/v3/vulnerabilities/index.json",
+                        "kind":  "NuGetVulnerabilities",
+                        "trust_note":  "nuget.org が GitHub Advisory Database から作る公式の脆弱性データ（NuGetAudit と同じもの）。取り込んで保存し、検証時は通信せずに照合する。",
+                        "sort_order":  "60"
+                    },
+                    {
+                        "code":  "openssf-ai-guide",
+                        "name":  "Security-Focused Guide for AI Code Assistant Instructions",
+                        "publisher":  "OpenSSF（Linux Foundation）",
+                        "url":  "https://raw.githubusercontent.com/ossf/wg-best-practices-os-developers/main/docs/Security-Focused-Guide-for-AI-Code-Assistant-Instructions.md",
+                        "kind":  "AiCodeGuidance",
+                        "trust_note":  "オープンソースのセキュリティ団体 OpenSSF による、AI コーディング支援に与えるべきセキュリティ指示の指針。内容が更新されたら、AI 生成コード向けのルールを見直す。",
+                        "sort_order":  "70"
+                    },
+                    {
+                        "code":  "product-lifecycle",
+                        "name":  "OS・RDBMS・ランタイムのサポート期限と最新版",
+                        "publisher":  "endoflife.date（各ベンダーの公式発表を集約するオープンデータ）",
+                        "url":  "https://endoflife.date/api/v1/products/",
+                        "kind":  "ProductLifecycle",
+                        "trust_note":  "Windows / Windows Server / RHEL / Ubuntu / SQL Server / Oracle / PostgreSQL / MySQL / MariaDB / SQLite / Db2 / .NET の各版のリリース日・サポート終了日・最新バージョンを、ベンダーの公式ページを出典として機械可読にしたもの。稼働環境のサポート切れ判定と、SQL 方言の新しい版の検出に使う。",
+                        "sort_order":  "80"
+                    },
+                    {
+                        "code":  "nvd-cve",
+                        "name":  "NVD CVE API 2.0（稼働環境の製品の CVE）",
+                        "publisher":  "米国 NIST（National Vulnerability Database）",
+                        "url":  "https://services.nvd.nist.gov/rest/json/cves/2.0",
+                        "kind":  "NvdCve",
+                        "trust_note":  "CVE に NIST が CPE（影響を受ける製品・バージョン範囲）と CVSS を付けた公式データ。⑦ 稼働環境に登録した製品の CVE だけを差分で取り込み、検証時は通信せずに登録バージョンと照合する。KEV に載る CVE は「実際に悪用された」印を付ける。API キーは環境変数 NVD_API_KEY でのみ指定（保存しない）。",
+                        "sort_order":  "90"
+                    },
+                    {
+                        "code":  "csharp-language",
+                        "name":  "C# の言語バージョンの歴史",
+                        "publisher":  "Microsoft（dotnet/csharplang）",
+                        "url":  "https://raw.githubusercontent.com/dotnet/csharplang/main/Language-Version-History.md",
+                        "kind":  "CSharpLanguage",
+                        "trust_note":  "C# の言語設計チームが管理する、版ごとに入った機能の一覧。同梱の解析器が確認した版より新しい C# が出たら「言語仕様の確認」の見直し案を出す。",
+                        "sort_order":  "100"
+                    },
+                    {
+                        "code":  "dotnet-obsoletions",
+                        "name":  ".NET の廃止 API（SYSLIB）の一覧",
+                        "publisher":  "Microsoft（dotnet/docs）",
+                        "url":  "https://raw.githubusercontent.com/dotnet/docs/main/docs/fundamentals/syslib-diagnostics/obsoletions-overview.md",
+                        "kind":  "DotNetObsoletions",
+                        "trust_note":  ".NET で廃止になった API の公式一覧（Microsoft Learn の原稿）。暗号・シリアライズなどセキュリティ上の理由で廃止された API が増えたら、廃止 API の使用を検出するルールに取り込む。",
+                        "sort_order":  "110"
+                    }
+                ],
+    "products":  [
+                     {
+                         "code":  "windows",
+                         "name":  "Windows（クライアント）",
+                         "category":  "ClientOs",
+                         "lifecycle_slug":  "windows",
+                         "cpe_match":  "cpe:2.3:o:microsoft:windows_11_23h2;cpe:2.3:o:microsoft:windows_11_24h2;cpe:2.3:o:microsoft:windows_11_25h2;cpe:2.3:o:microsoft:windows_11_26h1;cpe:2.3:o:microsoft:windows_11_26h2;cpe:2.3:o:microsoft:windows_10_22h2",
+                         "cve_window_days":  "365",
+                         "checkpoint_scope":  "windows;windows-client"
+                     },
+                     {
+                         "code":  "windows-server",
+                         "name":  "Windows Server",
+                         "category":  "ServerOs",
+                         "lifecycle_slug":  "windows-server",
+                         "cpe_match":  "cpe:2.3:o:microsoft:windows_server_2016;cpe:2.3:o:microsoft:windows_server_2019;cpe:2.3:o:microsoft:windows_server_2022;cpe:2.3:o:microsoft:windows_server_2025",
+                         "cve_window_days":  "365",
+                         "checkpoint_scope":  "windows;windows-server"
+                     },
+                     {
+                         "code":  "rhel",
+                         "name":  "Red Hat Enterprise Linux",
+                         "category":  "ServerOs",
+                         "lifecycle_slug":  "rhel",
+                         "cpe_match":  "cpe:2.3:o:redhat:enterprise_linux",
+                         "cve_window_days":  "365",
+                         "checkpoint_scope":  "linux;linux-rhel"
+                     },
+                     {
+                         "code":  "almalinux",
+                         "name":  "AlmaLinux",
+                         "category":  "ServerOs",
+                         "lifecycle_slug":  "almalinux",
+                         "cpe_match":  "",
+                         "cve_window_days":  "0",
+                         "checkpoint_scope":  "linux;linux-rhel"
+                     },
+                     {
+                         "code":  "rocky-linux",
+                         "name":  "Rocky Linux",
+                         "category":  "ServerOs",
+                         "lifecycle_slug":  "rocky-linux",
+                         "cpe_match":  "",
+                         "cve_window_days":  "0",
+                         "checkpoint_scope":  "linux;linux-rhel"
+                     },
+                     {
+                         "code":  "ubuntu",
+                         "name":  "Ubuntu",
+                         "category":  "ServerOs",
+                         "lifecycle_slug":  "ubuntu",
+                         "cpe_match":  "cpe:2.3:o:canonical:ubuntu_linux",
+                         "cve_window_days":  "365",
+                         "checkpoint_scope":  "linux;linux-ubuntu"
+                     },
+                     {
+                         "code":  "debian",
+                         "name":  "Debian",
+                         "category":  "ServerOs",
+                         "lifecycle_slug":  "debian",
+                         "cpe_match":  "cpe:2.3:o:debian:debian_linux",
+                         "cve_window_days":  "365",
+                         "checkpoint_scope":  "linux;linux-debian"
+                     },
+                     {
+                         "code":  "sles",
+                         "name":  "SUSE Linux Enterprise Server",
+                         "category":  "ServerOs",
+                         "lifecycle_slug":  "sles",
+                         "cpe_match":  "cpe:2.3:o:suse:linux_enterprise_server",
+                         "cve_window_days":  "365",
+                         "checkpoint_scope":  "linux;linux-sles"
+                     },
+                     {
+                         "code":  "amazon-linux",
+                         "name":  "Amazon Linux",
+                         "category":  "ServerOs",
+                         "lifecycle_slug":  "amazon-linux",
+                         "cpe_match":  "",
+                         "cve_window_days":  "0",
+                         "checkpoint_scope":  "linux"
+                     },
+                     {
+                         "code":  "mssqlserver",
+                         "name":  "Microsoft SQL Server",
+                         "category":  "Database",
+                         "lifecycle_slug":  "mssqlserver",
+                         "cpe_match":  "cpe:2.3:a:microsoft:sql_server_2016;cpe:2.3:a:microsoft:sql_server_2017;cpe:2.3:a:microsoft:sql_server_2019;cpe:2.3:a:microsoft:sql_server_2022;cpe:2.3:a:microsoft:sql_server_2025",
+                         "cve_window_days":  "0",
+                         "checkpoint_scope":  "sqlserver"
+                     },
+                     {
+                         "code":  "oracle-database",
+                         "name":  "Oracle Database",
+                         "category":  "Database",
+                         "lifecycle_slug":  "oracle-database",
+                         "cpe_match":  "cpe:2.3:a:oracle:database_server",
+                         "cve_window_days":  "0",
+                         "checkpoint_scope":  "oracle"
+                     },
+                     {
+                         "code":  "postgresql",
+                         "name":  "PostgreSQL",
+                         "category":  "Database",
+                         "lifecycle_slug":  "postgresql",
+                         "cpe_match":  "cpe:2.3:a:postgresql:postgresql",
+                         "cve_window_days":  "0",
+                         "checkpoint_scope":  "postgresql"
+                     },
+                     {
+                         "code":  "mysql",
+                         "name":  "MySQL",
+                         "category":  "Database",
+                         "lifecycle_slug":  "mysql",
+                         "cpe_match":  "cpe:2.3:a:oracle:mysql_server;cpe:2.3:a:oracle:mysql",
+                         "cve_window_days":  "0",
+                         "checkpoint_scope":  "mysql"
+                     },
+                     {
+                         "code":  "mariadb",
+                         "name":  "MariaDB",
+                         "category":  "Database",
+                         "lifecycle_slug":  "mariadb",
+                         "cpe_match":  "cpe:2.3:a:mariadb:mariadb",
+                         "cve_window_days":  "0",
+                         "checkpoint_scope":  "mysql"
+                     },
+                     {
+                         "code":  "sqlite",
+                         "name":  "SQLite",
+                         "category":  "Database",
+                         "lifecycle_slug":  "sqlite",
+                         "cpe_match":  "cpe:2.3:a:sqlite:sqlite",
+                         "cve_window_days":  "0",
+                         "checkpoint_scope":  "sqlite"
+                     },
+                     {
+                         "code":  "ibm-db2",
+                         "name":  "IBM Db2",
+                         "category":  "Database",
+                         "lifecycle_slug":  "ibm-db2",
+                         "cpe_match":  "cpe:2.3:a:ibm:db2",
+                         "cve_window_days":  "0",
+                         "checkpoint_scope":  "db2"
+                     },
+                     {
+                         "code":  "dotnet",
+                         "name":  ".NET ランタイム",
+                         "category":  "Runtime",
+                         "lifecycle_slug":  "dotnet",
+                         "cpe_match":  "cpe:2.3:a:microsoft:.net;cpe:2.3:a:microsoft:.net_core",
+                         "cve_window_days":  "0",
+                         "checkpoint_scope":  "dotnet"
+                     },
+                     {
+                         "code":  "dotnetfx",
+                         "name":  ".NET Framework",
+                         "category":  "Runtime",
+                         "lifecycle_slug":  "dotnetfx",
+                         "cpe_match":  "cpe:2.3:a:microsoft:.net_framework",
+                         "cve_window_days":  "0",
+                         "checkpoint_scope":  "dotnet"
+                     }
+                 ],
+    "checkpoints":  [
+                        {
+                            "code":  "DB2-01",
+                            "scope":  "db2",
+                            "title":  "認証方式がサーバー側で、通信が TLS で保護されている",
+                            "how_to_check":  "インスタンスの所有者で（コマンドの形は一般的なもの）: db2 get dbm cfg | grep -i authentication\nTLS は db2set -all の DB2COMM と ssl_svcename を確認。",
+                            "expected":  "AUTHENTICATION が SERVER（または KERBEROS など）で、DB2COMM に SSL が含まれる。",
+                            "reference_url":  "https://www.ibm.com/docs/en/db2/12.1.0?topic=authentication-methods-your-servers",
+                            "severity":  "3"
+                        },
+                        {
+                            "code":  "NET-01",
+                            "scope":  "dotnet",
+                            "title":  ".NET ランタイムが最新のセキュリティ更新版",
+                            "how_to_check":  "dotnet --list-runtimes（.NET Framework は Windows Update の適用状況）",
+                            "expected":  "使っているチャネル（10.0 など）の最新パッチ版が入っている。",
+                            "reference_url":  "https://dotnet.microsoft.com/platform/support/policy/dotnet-core",
+                            "severity":  "3"
+                        },
+                        {
+                            "code":  "LNX-01",
+                            "scope":  "linux",
+                            "title":  "セキュリティ更新が適用されている",
+                            "how_to_check":  "RHEL / Alma / Rocky: dnf updateinfo list updates security\nUbuntu: cat /etc/apt/apt.conf.d/20auto-upgrades と sudo unattended-upgrade -v --dry-run\nDebian: /etc/apt/apt.conf.d/50unattended-upgrades を確認\nSLES: zypper list-patches",
+                            "expected":  "未適用のセキュリティ更新が無い（または自動適用が有効で、直近で適用されている）。",
+                            "reference_url":  "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/managing_and_monitoring_security_updates/index",
+                            "severity":  "3"
+                        },
+                        {
+                            "code":  "LNX-02",
+                            "scope":  "linux",
+                            "title":  "ファイアウォールが有効で、DB のポートは必要な接続元だけ",
+                            "how_to_check":  "firewalld: firewall-cmd --get-active-zones と firewall-cmd --zone=\u003cゾーン\u003e --list-all\nufw（Ubuntu。既定は無効）: sudo ufw status verbose",
+                            "expected":  "ファイアウォールが有効で、DB のポートはアプリのサーバーからだけ許可されている。",
+                            "reference_url":  "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_firewalls_and_packet_filters/using-and-configuring-firewalld_firewall-packet-filters",
+                            "severity":  "2"
+                        },
+                        {
+                            "code":  "LNX-03",
+                            "scope":  "linux",
+                            "title":  "SSH で root のログインとパスワード認証を禁止している",
+                            "how_to_check":  "sudo sshd -T | grep -Ei \u0027permitrootlogin|passwordauthentication|permitemptypasswords\u0027",
+                            "expected":  "permitrootlogin no、passwordauthentication no（鍵認証のみ）、permitemptypasswords no。",
+                            "reference_url":  "https://man.openbsd.org/sshd_config",
+                            "severity":  "2"
+                        },
+                        {
+                            "code":  "LNX-04",
+                            "scope":  "linux-rhel",
+                            "title":  "SELinux が Enforcing",
+                            "how_to_check":  "getenforce\nsestatus",
+                            "expected":  "Enforcing。",
+                            "reference_url":  "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/index",
+                            "severity":  "2"
+                        },
+                        {
+                            "code":  "LNX-05",
+                            "scope":  "linux-rhel",
+                            "title":  "システム全体の暗号ポリシーが LEGACY でない",
+                            "how_to_check":  "update-crypto-policies --show",
+                            "expected":  "DEFAULT / FUTURE / FIPS のいずれか（LEGACY でない）。",
+                            "reference_url":  "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/security_hardening/using-the-system-wide-cryptographic-policies_security-hardening",
+                            "severity":  "1"
+                        },
+                        {
+                            "code":  "LNX-06",
+                            "scope":  "linux-ubuntu",
+                            "title":  "AppArmor が有効（DB のプロファイルが enforce）",
+                            "how_to_check":  "sudo aa-status",
+                            "expected":  "AppArmor が有効で、DB のプロファイルがあれば enforce モード。",
+                            "reference_url":  "https://ubuntu.com/server/docs/how-to/security/apparmor/",
+                            "severity":  "1"
+                        },
+                        {
+                            "code":  "MY-01",
+                            "scope":  "mysql",
+                            "title":  "TLS が必須で、ファイルの読み書きが制限されている",
+                            "how_to_check":  "SQL: SHOW VARIABLES WHERE Variable_name IN (\u0027require_secure_transport\u0027,\u0027local_infile\u0027,\u0027secure_file_priv\u0027,\u0027bind_address\u0027);",
+                            "expected":  "require_secure_transport = ON、local_infile = OFF、secure_file_priv が空でない、bind_address が必要なアドレスだけ。",
+                            "reference_url":  "https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html",
+                            "severity":  "3"
+                        },
+                        {
+                            "code":  "MY-02",
+                            "scope":  "mysql",
+                            "title":  "任意のホスト（\u0027%\u0027）から接続できるアカウントや古い認証方式が無い",
+                            "how_to_check":  "SQL（列名は一般的なもの）: SELECT user, host, plugin FROM mysql.user WHERE host = \u0027%\u0027 OR plugin = \u0027mysql_native_password\u0027;",
+                            "expected":  "0 行（必要なものは接続元ホストを限定し、caching_sha2_password を使う）。",
+                            "reference_url":  "https://dev.mysql.com/doc/refman/8.4/en/account-names.html",
+                            "severity":  "2"
+                        },
+                        {
+                            "code":  "MY-03",
+                            "scope":  "mysql",
+                            "title":  "ストアドプログラムの DEFINER が高権限・存在しないアカウントでない",
+                            "how_to_check":  "SQL: SELECT DISTINCT DEFINER FROM INFORMATION_SCHEMA.ROUTINES;（EVENTS / TRIGGERS / VIEWS も同様）",
+                            "expected":  "DEFINER が最小権限の専用アカウントで、すべて存在している。",
+                            "reference_url":  "https://dev.mysql.com/doc/refman/8.4/en/stored-objects-security.html",
+                            "severity":  "1"
+                        },
+                        {
+                            "code":  "ORA-01",
+                            "scope":  "oracle",
+                            "title":  "既定のパスワードのままのアカウントが無い",
+                            "how_to_check":  "SQL: SELECT username, product FROM DBA_USERS_WITH_DEFPWD;（CDB の共通ユーザーは CDB$ROOT で）",
+                            "expected":  "0 行。",
+                            "reference_url":  "https://docs.oracle.com/en/database/oracle/oracle-database/26/refrn/DBA_USERS_WITH_DEFPWD.html",
+                            "severity":  "3"
+                        },
+                        {
+                            "code":  "ORA-02",
+                            "scope":  "oracle",
+                            "title":  "ネットワークの暗号化（または TCPS）が必須になっている",
+                            "how_to_check":  "サーバーの sqlnet.ora で SQLNET.ENCRYPTION_SERVER / SQLNET.CRYPTO_CHECKSUM_SERVER / SQLNET.ALLOW_WEAK_CRYPTO / SQLNET.ALLOWED_LOGON_VERSION_SERVER を確かめる（またはリスナーが TCPS のみ）。",
+                            "expected":  "ENCRYPTION_SERVER = REQUIRED、CRYPTO_CHECKSUM_SERVER = REQUIRED、ALLOW_WEAK_CRYPTO = FALSE、ALLOWED_LOGON_VERSION_SERVER = 12 以上（または TCPS のみ）。",
+                            "reference_url":  "https://docs.oracle.com/en/database/oracle/oracle-database/26/netrf/parameters-for-the-sqlnet.ora.html",
+                            "severity":  "3"
+                        },
+                        {
+                            "code":  "ORA-03",
+                            "scope":  "oracle",
+                            "title":  "PUBLIC に強い権限やネットワーク・ファイル系のパッケージを与えていない",
+                            "how_to_check":  "SQL（ビューの列名は一般的なもの）: SELECT privilege FROM DBA_SYS_PRIVS WHERE grantee = \u0027PUBLIC\u0027;\nSELECT table_name FROM DBA_TAB_PRIVS WHERE grantee = \u0027PUBLIC\u0027 AND table_name IN (\u0027UTL_FILE\u0027,\u0027UTL_HTTP\u0027,\u0027UTL_TCP\u0027,\u0027UTL_SMTP\u0027);",
+                            "expected":  "業務上必要と判断したもの以外は出ない。",
+                            "reference_url":  "https://docs.oracle.com/en/database/oracle/oracle-database/26/dbseg/keeping-your-oracle-database-secure.html",
+                            "severity":  "2"
+                        },
+                        {
+                            "code":  "PG-01",
+                            "scope":  "postgresql",
+                            "title":  "TLS が有効で、パスワードが SCRAM で保存されている",
+                            "how_to_check":  "SQL: SHOW ssl; SHOW password_encryption; SHOW listen_addresses; SHOW log_statement;",
+                            "expected":  "ssl = on、password_encryption = scram-sha-256、listen_addresses は必要なアドレスだけ、log_statement = none。",
+                            "reference_url":  "https://www.postgresql.org/docs/current/runtime-config-connection.html",
+                            "severity":  "3"
+                        },
+                        {
+                            "code":  "PG-02",
+                            "scope":  "postgresql",
+                            "title":  "pg_hba.conf に trust / password / md5 の行や誤りが無い",
+                            "how_to_check":  "SQL: SELECT line_number, type, database, user_name, address, auth_method, error FROM pg_hba_file_rules;",
+                            "expected":  "auth_method に trust / password / md5 が無く、error が空。ネットワーク越しの行は hostssl。",
+                            "reference_url":  "https://www.postgresql.org/docs/current/auth-pg-hba-conf.html",
+                            "severity":  "3"
+                        },
+                        {
+                            "code":  "PG-03",
+                            "scope":  "postgresql",
+                            "title":  "想定外の超ユーザー・ロール作成権限が無い",
+                            "how_to_check":  "SQL（列名は一般的なもの）: SELECT rolname FROM pg_roles WHERE rolsuper OR rolcreaterole OR rolbypassrls;",
+                            "expected":  "管理者として想定したロールだけが出る（アプリのロールは出ない）。",
+                            "reference_url":  "https://www.postgresql.org/docs/current/sql-createrole.html",
+                            "severity":  "2"
+                        },
+                        {
+                            "code":  "PG-04",
+                            "scope":  "postgresql",
+                            "title":  "データディレクトリの権限が 0700（所有者だけ）",
+                            "how_to_check":  "Linux: stat -c \u0027%a %U\u0027 $PGDATA",
+                            "expected":  "0700（グループ読み取りを許す構成なら 0750）で、所有者が PostgreSQL のユーザー。",
+                            "reference_url":  "https://www.postgresql.org/docs/current/creating-cluster.html",
+                            "severity":  "1"
+                        },
+                        {
+                            "code":  "LITE-01",
+                            "scope":  "sqlite",
+                            "title":  "DB ファイルを置く場所と権限が限定されている",
+                            "how_to_check":  "Windows: icacls \u003cDB ファイル\u003e\nLinux: ls -l \u003cDB ファイル\u003e",
+                            "expected":  "DB ファイルを読み書きできるのが、アプリを動かすユーザー（と管理者）だけ。機密データなら暗号化対応の SQLite を使う。",
+                            "reference_url":  "https://www.sqlite.org/security.html",
+                            "severity":  "2"
+                        },
+                        {
+                            "code":  "MSS-01",
+                            "scope":  "sqlserver",
+                            "title":  "SQL Server への接続が暗号化されている",
+                            "how_to_check":  "SQL: SELECT DISTINCT encrypt_option FROM sys.dm_exec_connections WHERE net_transport \u003c\u003e \u0027Shared memory\u0027;\n（構成マネージャーの Force Encryption、Linux は mssql.conf の network.forceencryption も確認）",
+                            "expected":  "encrypt_option がすべて TRUE。",
+                            "reference_url":  "https://learn.microsoft.com/sql/database-engine/configure-windows/configure-sql-server-encryption",
+                            "severity":  "3"
+                        },
+                        {
+                            "code":  "MSS-02",
+                            "scope":  "sqlserver",
+                            "title":  "xp_cmdshell・OLE オートメーション・アドホック分散クエリが無効",
+                            "how_to_check":  "SQL（show advanced options を有効にして）:\nEXEC sp_configure \u0027xp_cmdshell\u0027;\nEXEC sp_configure \u0027Ole Automation Procedures\u0027;\nEXEC sp_configure \u0027Ad Hoc Distributed Queries\u0027;",
+                            "expected":  "3 つとも run_value = 0。",
+                            "reference_url":  "https://learn.microsoft.com/sql/database-engine/configure-windows/xp-cmdshell-server-configuration-option",
+                            "severity":  "3"
+                        },
+                        {
+                            "code":  "MSS-03",
+                            "scope":  "sqlserver",
+                            "title":  "sa を使っていない（Windows 認証を優先）",
+                            "how_to_check":  "SQL（一般的な確認方法）: SELECT name, is_disabled FROM sys.sql_logins WHERE name = \u0027sa\u0027;\nあわせて、サーバーの認証モード（Windows 認証のみ / 混合）を確かめる。",
+                            "expected":  "sa が無効（is_disabled = 1）、またはアプリが sa を使っていない。",
+                            "reference_url":  "https://learn.microsoft.com/sql/relational-databases/security/choose-an-authentication-mode",
+                            "severity":  "2"
+                        },
+                        {
+                            "code":  "WIN-01",
+                            "scope":  "windows",
+                            "title":  "最新の累積更新プログラムが適用されている",
+                            "how_to_check":  "PowerShell: Get-ComputerInfo -Property OsName,OsVersion,OsBuildNumber\nまたは winver で OS ビルドを確かめ、Microsoft のリリース情報の最新ビルドと比べる。",
+                            "expected":  "OS ビルドが、その版の最新（または 1 か月以内の）ビルドである。",
+                            "reference_url":  "https://learn.microsoft.com/windows/release-health/windows11-release-information",
+                            "severity":  "3"
+                        },
+                        {
+                            "code":  "WIN-02",
+                            "scope":  "windows",
+                            "title":  "TLS 1.0 / 1.1 が無効になっている",
+                            "how_to_check":  "PowerShell（TLS 1.0 / 1.1 × Server / Client の 4 か所）:\nGet-ItemProperty \u0027HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.0\\Server\u0027 -Name Enabled",
+                            "expected":  "4 か所とも Enabled = 0（または対応するグループポリシーで無効）。",
+                            "reference_url":  "https://learn.microsoft.com/windows/win32/secauthn/protocols-in-tls-ssl--schannel-ssp-",
+                            "severity":  "2"
+                        },
+                        {
+                            "code":  "WIN-03",
+                            "scope":  "windows",
+                            "title":  "SMBv1 が無効（未インストール）",
+                            "how_to_check":  "PowerShell:\nGet-WindowsOptionalFeature -Online -FeatureName SMB1Protocol\nGet-SmbServerConfiguration | Select-Object EnableSMB1Protocol",
+                            "expected":  "SMB1Protocol が Disabled、EnableSMB1Protocol が False。",
+                            "reference_url":  "https://learn.microsoft.com/windows-server/storage/file-server/troubleshoot/detect-enable-and-disable-smbv1-v2-v3",
+                            "severity":  "3"
+                        },
+                        {
+                            "code":  "WIN-04",
+                            "scope":  "windows",
+                            "title":  "Microsoft Defender のリアルタイム保護が有効で、定義が新しい",
+                            "how_to_check":  "PowerShell: Get-MpComputerStatus | Select-Object AMServiceEnabled,AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureLastUpdated",
+                            "expected":  "各 Enabled が True、AntivirusSignatureLastUpdated が直近（他社製品の場合はその製品で同等の確認）。",
+                            "reference_url":  "https://learn.microsoft.com/powershell/module/defender/get-mpcomputerstatus",
+                            "severity":  "2"
+                        },
+                        {
+                            "code":  "WIN-05",
+                            "scope":  "windows",
+                            "title":  "攻撃面の縮小（ASR）ルールの標準保護が有効",
+                            "how_to_check":  "PowerShell: Get-MpPreference | Select-Object AttackSurfaceReductionRules_Ids,AttackSurfaceReductionRules_Actions\n（値: 0=無効 / 1=ブロック / 2=監査 / 6=警告）",
+                            "expected":  "標準保護ルール（脆弱な署名付きドライバー・LSASS からの資格情報の窃取 ほか）が 1（ブロック）。",
+                            "reference_url":  "https://learn.microsoft.com/defender-endpoint/attack-surface-reduction-rules-reference",
+                            "severity":  "1"
+                        },
+                        {
+                            "code":  "WIN-06",
+                            "scope":  "windows",
+                            "title":  "Windows ファイアウォールがすべてのプロファイルで有効",
+                            "how_to_check":  "PowerShell: Get-NetFirewallProfile -PolicyStore ActiveStore | Select-Object Name,Enabled",
+                            "expected":  "Domain / Private / Public の Enabled がすべて True。DB のポートは必要な接続元だけに許可。",
+                            "reference_url":  "https://learn.microsoft.com/powershell/module/netsecurity/get-netfirewallprofile",
+                            "severity":  "2"
+                        },
+                        {
+                            "code":  "WIN-07",
+                            "scope":  "windows",
+                            "title":  "UAC が有効で、アプリを標準ユーザーで動かしている",
+                            "how_to_check":  "PowerShell: Get-ItemProperty HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System | Select-Object EnableLUA,ConsentPromptBehaviorAdmin\nあわせて、利用者のアカウントが Administrators グループにいないことを確かめる。",
+                            "expected":  "EnableLUA = 1、ConsentPromptBehaviorAdmin が 0（確認なしで昇格）でない。利用者は標準ユーザー。",
+                            "reference_url":  "https://learn.microsoft.com/windows/security/application-security/application-control/user-account-control/settings-and-configuration",
+                            "severity":  "2"
+                        },
+                        {
+                            "code":  "WIN-08",
+                            "scope":  "windows",
+                            "title":  "ローカル管理者のパスワードが端末ごとに異なり管理されている（LAPS）",
+                            "how_to_check":  "Windows LAPS の管理画面（Active Directory または Microsoft Entra ID）で、対象の端末にパスワードが保管・更新されていることを確かめる。",
+                            "expected":  "対象の端末で Windows LAPS（または同等の仕組み）が有効。",
+                            "reference_url":  "https://learn.microsoft.com/windows-server/identity/laps/laps-overview",
+                            "severity":  "1"
+                        },
+                        {
+                            "code":  "WIN-09",
+                            "scope":  "windows-client",
+                            "title":  "ディスクが BitLocker で暗号化されている",
+                            "how_to_check":  "PowerShell（管理者）: Get-BitLockerVolume | Select-Object MountPoint,VolumeStatus,ProtectionStatus,EncryptionMethod",
+                            "expected":  "OS ドライブとデータのドライブが FullyEncrypted かつ ProtectionStatus = On。",
+                            "reference_url":  "https://learn.microsoft.com/powershell/module/bitlocker/get-bitlockervolume",
+                            "severity":  "2"
+                        }
+                    ],
+    "settings":  [
+                     {
+                         "setting_key":  "build.timeout_seconds",
+                         "setting_value":  "900",
+                         "description":  "ビルドの制限時間（秒）"
+                     },
+                     {
+                         "setting_key":  "crypto.pbkdf2_min_sha1",
+                         "setting_value":  "1300000",
+                         "description":  "PBKDF2-HMAC-SHA1 の最小反復回数（OWASP Password Storage Cheat Sheet）"
+                     },
+                     {
+                         "setting_key":  "crypto.pbkdf2_min_sha256",
+                         "setting_value":  "600000",
+                         "description":  "PBKDF2-HMAC-SHA256 の最小反復回数（同上）"
+                     },
+                     {
+                         "setting_key":  "crypto.pbkdf2_min_sha512",
+                         "setting_value":  "210000",
+                         "description":  "PBKDF2-HMAC-SHA512 の最小反復回数（同上）"
+                     },
+                     {
+                         "setting_key":  "dependency.deprecated",
+                         "setting_value":  "{\"System.Data.SqlClient\":\"Microsoft.Data.SqlClient へ移行（Microsoft が非推奨化）\",\"Window",
+                         "description":  "非推奨パッケージの一覧（ID → 移行先の説明）"
+                     },
+                     {
+                         "setting_key":  "framework.support_source",
+                         "setting_value":  ".NET のリリース情報（2026-10-17 12:36 取り込み）",
+                         "description":  "サポート終了日の根拠"
+                     },
+                     {
+                         "setting_key":  "framework.support_table",
+                         "setting_value":  "{\"1.0\":{\"eol\":\"2019-06-27\",\"phase\":\"eol\"},\"1.1\":{\"eol\":\"2019-06-27\",\"phase\":\"eol",
+                         "description":  ".NET のチャネルごとのサポート終了日（トレンドの取り込みで更新）"
+                     },
+                     {
+                         "setting_key":  "framework.warn_days",
+                         "setting_value":  "180",
+                         "description":  "サポート終了まで何日を切ったら「間もなく終了」と指摘するか"
+                     },
+                     {
+                         "setting_key":  "scan.exclude_directories",
+                         "setting_value":  "bin;obj;.git;.vs;.idea;node_modules;packages;TestResults;artifacts;.claude",
+                         "description":  "読み込まないフォルダー（セミコロン区切り）"
+                     },
+                     {
+                         "setting_key":  "scan.max_file_kb",
+                         "setting_value":  "2048",
+                         "description":  "これより大きいファイルは読み込まない（KB）"
+                     },
+                     {
+                         "setting_key":  "trend.kev_rank_limit",
+                         "setting_value":  "15",
+                         "description":  "KEV の順位がこれ以内の CWE を「いま狙われている」とみなす"
+                     },
+                     {
+                         "setting_key":  "trend.kev_window_days",
+                         "setting_value":  "365",
+                         "description":  "CISA KEV の集計期間（日）"
+                     },
+                     {
+                         "setting_key":  "trend.top25_rank_limit",
+                         "setting_value":  "10",
+                         "description":  "CWE Top 25 の順位がこれ以内の CWE を「特に危険」とみなす"
+                     },
+                     {
+                         "setting_key":  "verdict.fail_threshold",
+                         "setting_value":  "High",
+                         "description":  "この重大度以上の未対応が 1 件でもあれば不合格（Critical / High / Medium / Low）"
+                     },
+                     {
+                         "setting_key":  "verdict.feed_max_age_days",
+                         "setting_value":  "7",
+                         "description":  "脆弱性フィードがこの日数より古ければ、依存パッケージの検査を「実施」とみなさない"
+                     },
+                     {
+                         "setting_key":  "verdict.require_binary",
+                         "setting_value":  "true",
+                         "description":  "合格（担保）にはビルド成果物の検査が必須"
+                     },
+                     {
+                         "setting_key":  "verdict.require_build",
+                         "setting_value":  "true",
+                         "description":  "合格（担保）にはビルド解析の実施が必須"
+                     },
+                     {
+                         "setting_key":  "verdict.require_dependency",
+                         "setting_value":  "true",
+                         "description":  "合格（担保）には依存パッケージの検査が必須"
+                     },
+                     {
+                         "setting_key":  "verdict.require_environment",
+                         "setting_value":  "false",
+                         "description":  "合格（担保）には稼働環境（OS・DB・.NET）の検査が必須（既定は必須にしない）"
+                     },
+                     {
+                         "setting_key":  "verdict.warn_threshold",
+                         "setting_value":  "Medium",
+                         "description":  "この重大度以上の未対応があれば条件付き合格"
+                     }
+                 ],
+    "tables":  [
+                   {
+                       "name":  "m_checkpoint",
+                       "cols":  "10"
+                   },
+                   {
+                       "name":  "m_platform_product",
+                       "cols":  "9"
+                   },
+                   {
+                       "name":  "m_rule",
+                       "cols":  "22"
+                   },
+                   {
+                       "name":  "m_setting",
+                       "cols":  "4"
+                   },
+                   {
+                       "name":  "m_trend_source",
+                       "cols":  "13"
+                   },
+                   {
+                       "name":  "t_artifact",
+                       "cols":  "10"
+                   },
+                   {
+                       "name":  "t_checkpoint_result",
+                       "cols":  "6"
+                   },
+                   {
+                       "name":  "t_cve",
+                       "cols":  "9"
+                   },
+                   {
+                       "name":  "t_cve_fetch_state",
+                       "cols":  "5"
+                   },
+                   {
+                       "name":  "t_dependency",
+                       "cols":  "10"
+                   },
+                   {
+                       "name":  "t_env_profile",
+                       "cols":  "4"
+                   },
+                   {
+                       "name":  "t_finding",
+                       "cols":  "16"
+                   },
+                   {
+                       "name":  "t_kev",
+                       "cols":  "5"
+                   },
+                   {
+                       "name":  "t_lifecycle",
+                       "cols":  "10"
+                   },
+                   {
+                       "name":  "t_report",
+                       "cols":  "6"
+                   },
+                   {
+                       "name":  "t_rule_history",
+                       "cols":  "8"
+                   },
+                   {
+                       "name":  "t_rule_proposal",
+                       "cols":  "12"
+                   },
+                   {
+                       "name":  "t_scan",
+                       "cols":  "32"
+                   },
+                   {
+                       "name":  "t_scan_checkpoint",
+                       "cols":  "9"
+                   },
+                   {
+                       "name":  "t_suppression",
+                       "cols":  "11"
+                   },
+                   {
+                       "name":  "t_trend_fetch_log",
+                       "cols":  "7"
+                   },
+                   {
+                       "name":  "t_trend_signal",
+                       "cols":  "9"
+                   },
+                   {
+                       "name":  "t_vuln_feed",
+                       "cols":  "5"
+                   }
+               ]
+}
