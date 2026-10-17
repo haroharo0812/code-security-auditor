@@ -11,7 +11,7 @@ AI が作ったものを含む **C# WinForms + SQL Server のプログラム**�
 
 - C# / .NET 10 / Windows フォーム
 - SQL Server 2022 Express（`CodeSecAuditDb`、23 表）
-- テスト 545 件（`dotnet test`。本物の SQL Server と本物の `dotnet build` を使う通しのテストを含む）
+- テスト 546 件（`dotnet test`。本物の SQL Server と本物の `dotnet build` を使う通しのテストを含む）
 - 参考にしたプログラム: `Desktop\Calude\source-tutorial-generator`（ソース解析・公式からの定義取り込み・タブで進む画面の作り）
 
 ## なぜ作ったか
@@ -110,6 +110,36 @@ SQL Server（xp_cmdshell・public への GRANT・TRUSTWORTHY・db_owner・パス
 各ルールに CWE・OWASP Top 10:2025・対応する Microsoft の CA 番号・直し方・AI への修正指示・参考 URL を持たせています。
 
 ## はじめかた
+
+### インストーラーで入れる（おすすめ）
+
+`package\CodeSecAudit_Setup_v1.0.0.exe` を実行して［インストール］を押すだけです（作り方は下の「インストーラーを作る」）。
+
+| 段階 | 内容 |
+| --- | --- |
+| 環境の確認 | Windows・空き容量・SQL Server（SQLEXPRESS）・.NET SDK 10・インターネット接続を調べ、何を自動で入れるかを表示 |
+| 前提の導入 | **SQL Server Express**（無ければ Microsoft 公式のブートストラッパーでダウンロードして無人インストール。停止中なら開始）と **.NET SDK 10**（ビルド解析に使用。公式のリリース情報から最新版を取得）。ダウンロードは HTTPS のみ、実行前に **Microsoft の Authenticode 署名（失効確認つき）** と、SDK は **公式の SHA-512** を確かめる。管理者権限が要る導入だけを 1 回の昇格でまとめて行い、管理者しか書けない `%SystemRoot%\Temp` に写して署名を確かめ直してから実行する |
+| 配置 | `%LOCALAPPDATA%\Programs\CodeSecAudit`（管理者権限不要）。.NET ランタイムは同梱。以前の `appsettings.json` は残す |
+| データベース | `db\01_schema.sql` を流して `CodeSecAuditDb` を作る（既存のデータは消さない） |
+| 登録 | スタートメニュー・デスクトップのショートカット、「設定 → アプリ」からのアンインストール（DB は残す） |
+| 起動確認 | アプリの `--selftest`（DB 接続・初期データ・.NET SDK）と、画面を実際に起動してメインのウィンドウが出ることを確かめる |
+
+無人インストール: `CodeSecAudit_Setup_v1.0.0.exe --quiet [--dir フォルダー] [--server 接続先] [--no-sql] [--no-sdk] [--no-desktop] [--no-launch] [--close-after-check] [--log ファイル]`（終了コード 0 = 成功）。
+`--download-only` は必要なものをダウンロードして署名・ハッシュを確かめるだけで、何も入れません。記録は `%LOCALAPPDATA%\CodeSecAudit\SetupCache` に残ります。
+
+SQL Server Express は 2026-10 時点の公式リンク（`go.microsoft.com/fwlink/p/?linkid=2216019`）が配る **SQL Server 2025 Express** を、
+照合順序 Japanese_CI_AS・TCP/IP と名前付きパイプは無効（同じ PC から共有メモリで接続）・sysadmin は Administrators とセットアップを実行した人で入れます。
+
+### インストーラーを作る
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\build-setup.ps1
+```
+
+アプリを .NET ランタイム同梱で発行し、DB スクリプト・README・利用手順書と一緒に payload.zip にして、.NET Framework 4.8 のセットアップ本体（`installer\setup`）に埋め込みます。
+詰める前に、秘密情報らしい文字列（接続文字列のパスワード・トークン・秘密鍵・Entra のシークレット）や鍵ファイルが無いか、接続文字列が Windows 認証かを確かめ、見つかれば止めます。
+
+### 開発用に手で入れる
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build\setup-database.ps1

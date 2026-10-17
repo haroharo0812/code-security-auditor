@@ -28,3 +28,6 @@ venv/
 Thumbs.db
 Desktop.ini
 ~$*
+
+# インストーラーの出力（installer\build-setup.ps1 が作る）
+package/

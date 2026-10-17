@@ -147,3 +147,16 @@ public class RuleCatalogTests
         Assert.Empty(Run("CSA-CRY-005", "tests/A.Tests/A.cs", "var r = new Random();"));
     }
 }
+
+public class AppConfigTests
+{
+    [Fact]
+    public void 同梱のappsettingsはJSONとして読めて接続文字列が使われる()
+    {
+        var directory = Path.Combine(TestHelpers.RepositoryRoot, "src", "CodeSecAudit.App");
+        var config = CodeSecAudit.Core.Data.AppConfig.Load(directory);
+        Assert.EndsWith("appsettings.json", config.SourceDescription);
+        Assert.Contains(@"Server=localhost\SQLEXPRESS", config.ConnectionString);
+        Assert.Contains("Trusted_Connection=True", config.ConnectionString);
+    }
+}

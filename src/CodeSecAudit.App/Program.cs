@@ -86,6 +86,12 @@ internal static class Program
 
             services.Setup.EnsureSeeded(Environment.UserName);
 
+            // インストーラーの起動確認: DB に繋がり、初期データが入り、検証に要る道具があるかを確かめる（何も変えない）
+            if (Flag("--selftest"))
+            {
+                return SelfTest(services);
+            }
+
             if (Flag("--update-trends"))
             {
                 var result = services.TrendUpdate.FetchAsync(new Progress<string>(Console.WriteLine)).GetAwaiter().GetResult();
@@ -161,6 +167,29 @@ internal static class Program
             Console.Error.WriteLine("実行できませんでした: " + ex.Message);
             return 9;
         }
+    }
+
+    /// <summary>
+    /// 起動確認（--selftest）。終了コード 0 = 使える / 4 = 初期データが足りない。
+    /// .NET SDK が無いときもアプリは使える（ビルド解析の段階だけが「未実施」になる）ので、0 のまま注意として出す。
+    /// </summary>
+    private static int SelfTest(AppServices services)
+    {
+        var rules = services.Rules.ListRules().Count;
+        var sources = services.Trends.ListSources().Count;
+        var products = services.EnvironmentData.ListProducts().Count;
+        var checkpoints = services.EnvironmentData.ListCheckpoints().Count;
+        Console.WriteLine($"接続先: {services.Database.DescribeTarget()}");
+        Console.WriteLine($"検証ルール: {rules} 本 / トレンドの取得元: {sources} 件 / 稼働環境の製品: {products} 件 / 確認ポイント: {checkpoints} 件");
+
+        var sdk = Core.Build.BuildVerifier.DescribeSdk();
+        Console.WriteLine(sdk.Length > 0
+            ? $".NET SDK: {sdk}（ビルド解析を実行できます）"
+            : ".NET SDK: 見つかりません（ビルド解析の段階は実施できません。それ以外の検証は使えます）");
+
+        var ok = rules > 0 && sources > 0 && products > 0 && checkpoints > 0;
+        Console.WriteLine(ok ? "SELFTEST=OK" : "SELFTEST=NG（初期データが入っていません）");
+        return ok ? 0 : 4;
     }
 
     /// <summary>"製品:版:バージョン;…" を稼働環境にする（例: postgresql:16:16.4;mssqlserver:2022:16.0.4135.4）。</summary>

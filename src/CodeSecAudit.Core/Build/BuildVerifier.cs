@@ -42,7 +42,63 @@ public sealed partial class BuildVerifier
 {
     public int TimeoutSeconds { get; set; } = 900;
     public string Configuration { get; set; } = "Release";
-    public string DotnetPath { get; set; } = "dotnet";
+    public string DotnetPath { get; set; } = ResolveDotnet();
+
+    /// <summary>
+    /// dotnet の場所。PATH に無いときは既定のインストール先（%ProgramFiles%\dotnet）を使う
+    /// （インストーラーが .NET SDK を入れた直後は、起動中のプロセスの PATH にまだ載っていないことがあるため）。
+    /// </summary>
+    public static string ResolveDotnet()
+    {
+        var onPath = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(d => Path.Combine(d, "dotnet.exe"))
+            .FirstOrDefault(File.Exists);
+        if (onPath is not null)
+        {
+            return onPath;
+        }
+
+        var standard = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "dotnet", "dotnet.exe");
+        return File.Exists(standard) ? standard : "dotnet";
+    }
+
+    /// <summary>入っている .NET SDK のうち最も新しい版（例: "10.0.300"）。見つからなければ空。</summary>
+    public static string DescribeSdk()
+    {
+        try
+        {
+            var psi = new ProcessStartInfo(ResolveDotnet())
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                StandardOutputEncoding = Encoding.UTF8,
+            };
+            psi.ArgumentList.Add("--list-sdks");
+            using var process = Process.Start(psi);
+            if (process is null)
+            {
+                return string.Empty;
+            }
+
+            var output = process.StandardOutput.ReadToEnd();
+            if (!process.WaitForExit(15000) || process.ExitCode != 0)
+            {
+                return string.Empty;
+            }
+
+            return output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(l => l.Split(' ', 2)[0])
+                .Where(v => Version.TryParse(v.Split('-')[0], out _))
+                .OrderByDescending(v => Version.Parse(v.Split('-')[0]))
+                .FirstOrDefault() ?? string.Empty;
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
+        {
+            return string.Empty;
+        }
+    }
 
     [GeneratedRegex(@"^\s*(?<file>.+?)\((?<line>\d+),(?<col>\d+)(?:,\d+,\d+)?\)\s*:\s*(?<level>warning|error)\s+(?<id>[A-Za-z]+\d+)\s*:\s*(?<msg>.*?)(?:\s+\[(?<proj>[^\]]+)\])?\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex LocatedDiagnostic();
