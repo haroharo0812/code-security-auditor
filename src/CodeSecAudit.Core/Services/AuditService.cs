@@ -8,6 +8,7 @@ using CodeSecAudit.Core.Binary;
 using CodeSecAudit.Core.Build;
 using CodeSecAudit.Core.Dependencies;
 using CodeSecAudit.Core.Models;
+using CodeSecAudit.Core.Platform;
 using CodeSecAudit.Core.Repositories;
 using CodeSecAudit.Core.Rules;
 using CodeSecAudit.Core.Rules.Analyzers;
@@ -42,6 +43,9 @@ public sealed class AuditRequest
     /// <summary>この検証だけ追加で読まないフォルダー名（; 区切り。例: samples;docs）。マスタの除外フォルダーに足される。</summary>
     public string ExtraExcludeDirectories { get; set; } = string.Empty;
 
+    /// <summary>稼働環境（指定が無ければ ⑦ で対象名に登録したものを使う）。</summary>
+    public EnvironmentProfile? EnvironmentOverride { get; set; }
+
     public string Operator { get; set; } = Environment.UserName;
 }
 
@@ -54,6 +58,7 @@ public sealed class AuditOutcome
     public List<DependencyInfo> Dependencies { get; } = new();
     public BuildResult? Build { get; set; }
     public List<RuleDefinition> Rules { get; } = new();
+    public EnvironmentCheckResult? EnvironmentResult { get; set; }
 }
 
 /// <summary>
@@ -74,6 +79,9 @@ public sealed class AuditService
         _trends = trends;
         _fetcherFactory = fetcherFactory;
     }
+
+    /// <summary>稼働環境の検査（AppServices が設定する。無ければ稼働環境の段階は行わない）。</summary>
+    public EnvironmentService? EnvironmentService { get; init; }
 
     public static string ToolVersion =>
         typeof(AuditService).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0]
@@ -131,7 +139,8 @@ public sealed class AuditService
             }
             else
             {
-                artifactsRoot = Path.Combine(Path.GetTempPath(), "CodeSecAudit", "build-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N")[..6]);
+                // 予測できない名前の一時フォルダーを作る（CWE-377。Directory.CreateTempSubdirectory は乱数の名前で作成まで行う）
+                artifactsRoot = Directory.CreateTempSubdirectory("CodeSecAudit-build-").FullName;
                 var verifier = new BuildVerifier { TimeoutSeconds = TrendService.GetInt(settingsMap, "build.timeout_seconds", 900) };
                 var logProgress = new Progress<string>(line =>
                 {
@@ -208,7 +217,22 @@ public sealed class AuditService
             scan.DependencySummary = "依存パッケージの検査は実施しませんでした（実行時に切りました）。";
         }
 
-        // ---- 5. 例外の当てはめ・判定・保存 ----
+        // ---- 5. 稼働環境（OS・DB・.NET ランタイム） ----
+        string environmentJson = string.Empty;
+        if (EnvironmentService is not null)
+        {
+            progress?.Report(new AuditProgress(88, "稼働環境", "OS・DB・.NET のサポート期限・CVE・確認ポイントを照合しています…"));
+            var profile = request.EnvironmentOverride ?? EnvironmentService.GetProfile(scan.TargetName);
+            var environment = EnvironmentChecker.Check(profile, EnvironmentService.LoadData(scan.TargetName), outcome.Rules, DateTime.Today,
+                settings.FrameworkWarnDays);
+            outcome.EnvironmentResult = environment;
+            findings.AddRange(environment.Findings);
+            scan.EnvironmentCheck = environment.State;
+            scan.EnvironmentSummary = environment.Summary;
+            environmentJson = JsonSerializer.Serialize(new { Profile = profile?.Items ?? new List<EnvironmentItem>(), environment.Items });
+        }
+
+        // ---- 6. 例外の当てはめ・判定・保存 ----
         progress?.Report(new AuditProgress(92, "判定", "例外を当てはめて判定しています…"));
         RuleEngine.AssignFingerprints(findings);
         ApplySuppressions(scan.TargetName, findings, _scans.ListSuppressions(scan.TargetName));
@@ -236,7 +260,11 @@ public sealed class AuditService
         }));
         _scans.SaveScan(scan, findings, outcome.Artifacts, outcome.Dependencies, snapshot,
             outcome.Build?.Log is { Length: > 0 } log ? (log.Length > 2_000_000 ? log[^2_000_000..] : log) : string.Empty,
-            inventory?.ManifestHash ?? string.Empty);
+            inventory?.ManifestHash ?? string.Empty, environmentJson);
+        if (outcome.EnvironmentResult is { Checkpoints.Count: > 0 } envResult && EnvironmentService is not null)
+        {
+            EnvironmentService.Repository.SaveScanCheckpoints(scan.ScanId, envResult.Checkpoints);
+        }
 
         // 一時フォルダーのビルド成果物は消す（ハッシュは記録済み）
         if (artifactsRoot is not null)
@@ -596,6 +624,7 @@ public sealed class AuditService
             RequireBuildCheck = Bool("verdict.require_build", true),
             RequireBinaryCheck = Bool("verdict.require_binary", true),
             RequireDependencyCheck = Bool("verdict.require_dependency", true),
+            RequireEnvironmentCheck = Bool("verdict.require_environment", false),
             Pbkdf2MinSha1 = TrendService.GetInt(map, "crypto.pbkdf2_min_sha1", 1_300_000),
             Pbkdf2MinSha256 = TrendService.GetInt(map, "crypto.pbkdf2_min_sha256", 600_000),
             Pbkdf2MinSha512 = TrendService.GetInt(map, "crypto.pbkdf2_min_sha512", 210_000),

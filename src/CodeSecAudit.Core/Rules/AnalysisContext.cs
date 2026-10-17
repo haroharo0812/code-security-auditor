@@ -134,6 +134,9 @@ public sealed class AuditSettings
     public bool RequireBinaryCheck { get; set; } = true;
     public bool RequireDependencyCheck { get; set; } = true;
 
+    /// <summary>稼働環境の検査（確認ポイントをすべて確かめること）を合格の条件にするか。既定は条件にしない。</summary>
+    public bool RequireEnvironmentCheck { get; set; }
+
     /// <summary>判定の基準日（テストで固定するため差し替え可能）。</summary>
     public DateTime Today { get; set; } = DateTime.Today;
 }
@@ -174,7 +177,9 @@ public sealed class AnalysisContext
     {
         if (!_scripts.TryGetValue(file.RelativePath, out var masked))
         {
-            masked = file.Kind == SourceKind.Sql ? ScriptMasker.MaskSql(file.Text) : ScriptMasker.MaskConfig(file.Text);
+            masked = file.Kind == SourceKind.Sql
+                ? ScriptMasker.MaskSql(file.Text)
+                : ScriptMasker.MaskConfigByName(Path.GetFileName(file.RelativePath), file.Text);
             _scripts[file.RelativePath] = masked;
         }
 

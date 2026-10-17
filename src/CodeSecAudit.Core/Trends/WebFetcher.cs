@@ -10,6 +10,10 @@ public interface IWebFetcher
 {
     Task<string> GetStringAsync(string url, CancellationToken cancellationToken = default);
 
+    /// <summary>ヘッダー付きの取得（NVD の API キーなど）。既定では付けずに取得する。</summary>
+    Task<string> GetStringAsync(string url, IReadOnlyDictionary<string, string> headers, CancellationToken cancellationToken = default) =>
+        GetStringAsync(url, cancellationToken);
+
     Task<string> PostJsonAsync(string url, string json, CancellationToken cancellationToken = default);
 
     /// <summary>本文を読まずに状態コードだけを知りたいとき（パッケージが存在するか など）。通信できなければ null。</summary>
@@ -26,7 +30,7 @@ public sealed class HttpWebFetcher : IWebFetcher, IDisposable
 {
     private readonly HttpClient _client;
 
-    public HttpWebFetcher(int timeoutSeconds = 60)
+    public HttpWebFetcher(int timeoutSeconds = 180)
     {
         var handler = new HttpClientHandler
         {
@@ -50,9 +54,38 @@ public sealed class HttpWebFetcher : IWebFetcher, IDisposable
     {
         EnsureHttps(url);
         using var response = await _client.GetAsync(url, cancellationToken).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
+        EnsureSuccess(response);
         EnsureHttps(response.RequestMessage?.RequestUri?.ToString() ?? url);
         return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<string> GetStringAsync(string url, IReadOnlyDictionary<string, string> headers, CancellationToken cancellationToken = default)
+    {
+        EnsureHttps(url);
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        foreach (var (name, value) in headers)
+        {
+            request.Headers.TryAddWithoutValidation(name, value);
+        }
+
+        using var response = await _client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        EnsureSuccess(response);
+        EnsureHttps(response.RequestMessage?.RequestUri?.ToString() ?? url);
+        return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// 失敗の応答を例外にする。NVD は誤りを本文が空の 404 で返し、理由を応答ヘッダー message に入れるので、その文を例外に含める。
+    /// </summary>
+    private static void EnsureSuccess(HttpResponseMessage response)
+    {
+        if (response.IsSuccessStatusCode)
+        {
+            return;
+        }
+
+        var reason = response.Headers.TryGetValues("message", out var values) ? string.Join(" ", values) : response.ReasonPhrase ?? string.Empty;
+        throw new HttpRequestException($"{(int)response.StatusCode} {reason}".Trim(), null, response.StatusCode);
     }
 
     public async Task<string> PostJsonAsync(string url, string json, CancellationToken cancellationToken = default)

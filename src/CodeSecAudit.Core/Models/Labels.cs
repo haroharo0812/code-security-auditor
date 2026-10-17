@@ -34,6 +34,7 @@ public static class Labels
         FindingSource.Build => "ビルド解析",
         FindingSource.Binary => "ビルド成果物",
         FindingSource.Dependency => "依存パッケージ",
+        FindingSource.Environment => "稼働環境",
         _ => "ソースコード",
     };
 
@@ -57,6 +58,7 @@ public static class Labels
         DetectorKind.BinaryApi => "成果物の参照 API",
         DetectorKind.BinaryString => "成果物の埋め込み文字列",
         DetectorKind.Dependency => "依存パッケージ",
+        DetectorKind.Environment => "稼働環境（OS・DB）",
         _ => kind.ToString(),
     };
 
@@ -67,6 +69,8 @@ public static class Labels
         ProposalKind.UpdateTrendNote => "根拠を更新",
         ProposalKind.UpdateFrameworkSupport => "サポート期限を更新",
         ProposalKind.UpdateClassification => "分類名を更新",
+        ProposalKind.ReviewLanguageSupport => "言語仕様の確認",
+        ProposalKind.UpdateRulePattern => "検出パターンを更新",
         _ => kind.ToString(),
     };
 
@@ -86,7 +90,27 @@ public static class Labels
         TrendSourceKind.DotNetReleases => ".NET のサポート期限",
         TrendSourceKind.AiCodeGuidance => "AI 生成コードの指針",
         TrendSourceKind.NuGetVulnerabilities => "パッケージの既知の脆弱性",
+        TrendSourceKind.ProductLifecycle => "OS・DB・.NET のサポート期限",
+        TrendSourceKind.NvdCve => "製品の CVE（NVD）",
+        TrendSourceKind.CSharpLanguage => "C# の言語仕様の版",
+        TrendSourceKind.DotNetObsoletions => ".NET の廃止 API",
         _ => kind.ToString(),
+    };
+
+    public static string Of(ProductCategory category) => category switch
+    {
+        ProductCategory.ClientOs => "クライアント OS",
+        ProductCategory.ServerOs => "サーバー OS",
+        ProductCategory.Database => "データベース",
+        _ => "ランタイム",
+    };
+
+    public static string Of(CheckpointStatus status) => status switch
+    {
+        CheckpointStatus.Ok => "問題なし",
+        CheckpointStatus.NeedsAction => "要対応",
+        CheckpointStatus.NotApplicable => "対象外",
+        _ => "未確認",
     };
 
     public static bool TryParseSeverity(string text, out Severity severity)

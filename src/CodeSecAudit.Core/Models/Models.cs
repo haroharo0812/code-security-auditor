@@ -130,6 +130,10 @@ public sealed class ScanRun
     public CheckState BuildCheck { get; set; } = CheckState.NotRun;
     public CheckState BinaryCheck { get; set; } = CheckState.NotRun;
     public CheckState DependencyCheck { get; set; } = CheckState.NotRun;
+
+    /// <summary>稼働環境（OS・DB・.NET ランタイムのサポート期限・CVE・確認ポイント）。稼働環境を登録していなければ「対象なし」。</summary>
+    public CheckState EnvironmentCheck { get; set; } = CheckState.NotApplicable;
+    public string EnvironmentSummary { get; set; } = string.Empty;
     public string BuildSummary { get; set; } = string.Empty;
     public string DependencySummary { get; set; } = string.Empty;
     public string BinarySummary { get; set; } = string.Empty;

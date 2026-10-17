@@ -101,7 +101,7 @@ internal static class Program
             var target = Option("--scan");
             if (target is null)
             {
-                Console.Error.WriteLine("使い方: CodeSecAudit.App.exe --scan <フォルダー> [--name 名前] [--out 出力先] [--no-build] [--bin 成果物] [--offline] [--exclude-tests] [--exclude フォルダー名;…]");
+                Console.Error.WriteLine("使い方: CodeSecAudit.App.exe --scan <フォルダー> [--name 名前] [--out 出力先] [--no-build] [--bin 成果物] [--offline] [--exclude-tests] [--exclude フォルダー名;…] [--env 製品:版:バージョン;…]");
                 Console.Error.WriteLine("        CodeSecAudit.App.exe --update-trends [--apply-all]");
                 return 9;
             }
@@ -115,8 +115,22 @@ internal static class Program
                 CheckPackageExistence = !Flag("--offline"),
                 IncludeTests = !Flag("--exclude-tests"),
                 ExtraExcludeDirectories = Option("--exclude") ?? string.Empty,
+                EnvironmentOverride = ParseEnvironment(Option("--env")),
                 Operator = Environment.UserName + "（コマンド）",
             };
+
+            // --env の製品は CVE の取り込み対象にし、名前があれば稼働環境として保存する（次の --update-trends で CVE を取り込む）
+            if (request.EnvironmentOverride is { } profile)
+            {
+                services.Environment.EnableCveFor(profile);
+                if (request.TargetName.Length > 0)
+                {
+                    profile.TargetName = request.TargetName;
+                    profile.UpdatedBy = request.Operator;
+                    services.Environment.SaveProfile(profile);
+                }
+            }
+
             var outcome = services.Audit.RunAsync(request, new Progress<AuditProgress>(p => Console.WriteLine($"[{p.Percent,3}%] {p.Stage}: {p.Message}")))
                 .GetAwaiter().GetResult();
             var scan = outcome.Scan;
@@ -147,6 +161,29 @@ internal static class Program
             Console.Error.WriteLine("実行できませんでした: " + ex.Message);
             return 9;
         }
+    }
+
+    /// <summary>"製品:版:バージョン;…" を稼働環境にする（例: postgresql:16:16.4;mssqlserver:2022:16.0.4135.4）。</summary>
+    private static EnvironmentProfile? ParseEnvironment(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        var profile = new EnvironmentProfile();
+        foreach (var part in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var fields = part.Split(':');
+            profile.Items.Add(new EnvironmentItem
+            {
+                ProductCode = fields[0].Trim(),
+                Cycle = fields.Length > 1 ? fields[1].Trim() : string.Empty,
+                Version = fields.Length > 2 ? string.Join(":", fields.Skip(2)).Trim() : string.Empty,
+            });
+        }
+
+        return profile;
     }
 
     [DllImport("kernel32.dll")]

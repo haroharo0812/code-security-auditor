@@ -20,12 +20,12 @@ public sealed class ScanRepository
         scan_id, target_path, target_name, started_at, finished_at, file_count, line_count, rule_count, rule_set_hash,
         trend_basis_at, build_check, binary_check, dependency_check, build_summary, binary_summary, dependency_summary,
         verdict, verdict_reason, critical_count, high_count, medium_count, low_count, info_count, exception_count,
-        tool_version, operator_name, artifact_manifest_hash
+        tool_version, operator_name, artifact_manifest_hash, environment_check, environment_summary
         """;
 
     /// <summary>検証 1 回分をまとめて保存し、採番した scan_id を返す。</summary>
     public int SaveScan(ScanRun scan, IReadOnlyList<Finding> findings, IReadOnlyList<ArtifactInfo> artifacts,
-        IReadOnlyList<DependencyInfo> dependencies, string ruleSnapshot, string buildLog, string manifestHash)
+        IReadOnlyList<DependencyInfo> dependencies, string ruleSnapshot, string buildLog, string manifestHash, string environmentJson = "")
     {
         return _db.RunInTransaction((connection, transaction) =>
         {
@@ -34,13 +34,13 @@ public sealed class ScanRepository
                     (target_path, target_name, started_at, finished_at, file_count, line_count, rule_count, rule_set_hash, rule_snapshot,
                      trend_basis_at, build_check, binary_check, dependency_check, build_summary, binary_summary, dependency_summary,
                      build_log, artifact_manifest_hash, verdict, verdict_reason, critical_count, high_count, medium_count, low_count,
-                     info_count, exception_count, tool_version, operator_name)
+                     info_count, exception_count, tool_version, operator_name, environment_check, environment_summary, environment_json)
                 OUTPUT INSERTED.scan_id
                 VALUES
                     (@targetPath, @targetName, @startedAt, @finishedAt, @fileCount, @lineCount, @ruleCount, @ruleSetHash, @ruleSnapshot,
                      @trendBasisAt, @buildCheck, @binaryCheck, @dependencyCheck, @buildSummary, @binarySummary, @dependencySummary,
                      @buildLog, @manifestHash, @verdict, @verdictReason, @critical, @high, @medium, @low,
-                     @info, @exceptions, @toolVersion, @operatorName);
+                     @info, @exceptions, @toolVersion, @operatorName, @environmentCheck, @environmentSummary, @environmentJson);
                 """, new
             {
                 targetPath = scan.TargetPath,
@@ -71,6 +71,9 @@ public sealed class ScanRepository
                 exceptions = scan.ExceptionCount,
                 toolVersion = scan.ToolVersion,
                 operatorName = scan.Operator,
+                environmentCheck = (byte)scan.EnvironmentCheck,
+                environmentSummary = scan.EnvironmentSummary,
+                environmentJson,
             });
 
             BulkInsertFindings(connection, transaction, scanId, findings);
@@ -189,6 +192,10 @@ public sealed class ScanRepository
 
     public string GetRuleSnapshot(int scanId) =>
         _db.ExecuteScalar<string>("SELECT rule_snapshot FROM dbo.t_scan WHERE scan_id = @scanId", new { scanId }) ?? string.Empty;
+
+    /// <summary>検証時点の稼働環境（JSON）。</summary>
+    public string GetEnvironmentJson(int scanId) =>
+        _db.ExecuteScalar<string>("SELECT environment_json FROM dbo.t_scan WHERE scan_id = @scanId", new { scanId }) ?? string.Empty;
 
     public string GetManifestHash(int scanId) =>
         _db.ExecuteScalar<string>("SELECT artifact_manifest_hash FROM dbo.t_scan WHERE scan_id = @scanId", new { scanId }) ?? string.Empty;
@@ -377,6 +384,8 @@ public sealed class ScanRepository
         ExceptionCount = SqlDatabase.GetInt32(r, "exception_count"),
         ToolVersion = SqlDatabase.GetString(r, "tool_version"),
         Operator = SqlDatabase.GetString(r, "operator_name"),
+        EnvironmentCheck = (CheckState)r.GetByte(r.GetOrdinal("environment_check")),
+        EnvironmentSummary = SqlDatabase.GetString(r, "environment_summary"),
     };
 
     private static string Cut(string? value, int length) =>

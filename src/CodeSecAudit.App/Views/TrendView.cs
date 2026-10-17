@@ -2,7 +2,9 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Forms;
 using CodeSecAudit.Core.Models;
+using CodeSecAudit.Core.Rules;
 using CodeSecAudit.Core.Services;
+using CodeSecAudit.Core.Trends;
 
 namespace CodeSecAudit.App.Views;
 
@@ -17,6 +19,7 @@ internal sealed class TrendView : ViewBase
     private readonly DataGridView _proposals = UiTheme.Grid();
     private readonly DataGridView _signals = UiTheme.Grid();
     private readonly DataGridView _log = UiTheme.Grid();
+    private readonly DataGridView _languages = UiTheme.Grid();
     private readonly ComboBox _signalSource = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 360 };
     private readonly TextBox _output = UiTheme.ReadOnlyBox(multiline: true);
     private readonly Button _fetchButton = UiTheme.PrimaryButton("STEP 1　最新の情報を取得して見直し案を作る", 330);
@@ -37,7 +40,8 @@ internal sealed class TrendView : ViewBase
         header.Controls.Add(UiTheme.Heading("① 最新のセキュリティトレンドを取り込み、検証方式（ルール）を見直す"));
         header.Controls.Add(UiTheme.Caption(
             "セキュリティの傾向は変わり続けます。実際に悪用された脆弱性（CISA KEV）・危険な弱点の順位（CWE Top 25）・リスク分類（OWASP Top 10）・"
-            + "Microsoft 公式の解析ルール・.NET のサポート期限・NuGet の脆弱性・AI コードの指針（OpenSSF）を取り込み、ルールの見直し案を作ります。"));
+            + "Microsoft 公式の解析ルール・.NET のサポート期限・NuGet の脆弱性・AI コードの指針（OpenSSF）に加え、OS・RDBMS のサポート期限と最新版・稼働環境の製品の CVE（NVD）・"
+            + "C# の言語仕様の版・.NET の廃止 API を取り込み、ルールの見直し案を作ります。"));
         header.Controls.Add(UiTheme.Caption("取得するのは各発行者の機械可読データ（HTTPS のみ）で、ルールを変えるのは STEP 2 で選んだ案だけです。"));
 
         // STEP 1
@@ -126,7 +130,28 @@ internal sealed class TrendView : ViewBase
         _output.Font = UiTheme.CodeFont;
         outputPage.Controls.Add(_output);
 
+        var languagePage = new TabPage("対応言語と仕様の版") { Padding = new Padding(6) };
+        var languageTop = UiTheme.Caption(
+            "同梱の解析器・ルールを確認した版と、STEP 1 で取得した最新の版です。新しい版が出ると「言語仕様の確認」の見直し案が出ます。"
+            + "確認して反映すると「確認済みの版」が上がります。C# は dotnet/csharplang、SQL 方言は各 RDBMS のサポート期限の一覧（endoflife.date）から最新の版を取ります。行をダブルクリックで仕様を開きます。");
+        languageTop.Dock = DockStyle.Top;
+        UiTheme.AddColumn(_languages, "言語・方言", nameof(LanguageRow.Name), 200, fillWeight: 22);
+        UiTheme.AddColumn(_languages, "検査している内容", nameof(LanguageRow.What), 360, fillWeight: 45);
+        UiTheme.AddColumn(_languages, "確認済みの版", nameof(LanguageRow.Reviewed), 100);
+        UiTheme.AddColumn(_languages, "取得した最新の版", nameof(LanguageRow.Latest), 120);
+        UiTheme.AddColumn(_languages, "状態", nameof(LanguageRow.Status), 220, fillWeight: 25);
+        _languages.CellDoubleClick += (_, e) =>
+        {
+            if (e.RowIndex >= 0 && _languages.Rows[e.RowIndex].DataBoundItem is LanguageRow row)
+            {
+                OpenUrl(row.Url);
+            }
+        };
+        languagePage.Controls.Add(_languages);
+        languagePage.Controls.Add(languageTop);
+
         _bottomTabs.TabPages.Add(signalPage);
+        _bottomTabs.TabPages.Add(languagePage);
         _bottomTabs.TabPages.Add(logPage);
         _bottomTabs.TabPages.Add(outputPage);
 
@@ -157,7 +182,34 @@ internal sealed class TrendView : ViewBase
         LoadSources();
         LoadProposals();
         LoadSignalSources();
+        LoadLanguages();
         LoadLog();
+    }
+
+    private void LoadLanguages()
+    {
+        var signals = Services.Trends.ListSignals("csharp-language").Concat(Services.Trends.ListSignals("product-lifecycle")).ToList();
+        var settings = Services.Rules.GetSettings();
+        _languages.DataSource = LanguageCatalog.Languages.Select(language =>
+        {
+            var reviewed = TrendAnalyzer.ReviewedVersion(language, settings);
+            var (latest, _) = TrendAnalyzer.FindLatest(language, signals, reviewed);
+            string status;
+            if (reviewed.Length == 0)
+            {
+                status = language.SpecSource.Length > 0 ? "一覧の追加を見直し案で確認" : "版の区別なし";
+            }
+            else if (latest is null)
+            {
+                status = "未取得（STEP 1 で取得）";
+            }
+            else
+            {
+                status = Core.Platform.ProductVersion.Compare(latest, reviewed) > 0 ? "新しい版あり（見直し案を確認）" : "最新まで確認済み";
+            }
+
+            return new LanguageRow(language.Name, language.What, reviewed.Length > 0 ? reviewed : "－", latest ?? "－", status, language.ReferenceUrl);
+        }).ToList();
     }
 
     public override void OnNavigatedTo() => _fetchButton.Focus();
@@ -300,6 +352,7 @@ internal sealed class TrendView : ViewBase
         {
             var count = Services.TrendUpdate.Apply(selected.Select(r => r.Proposal.ProposalId), Environment.UserName);
             LoadProposals();
+            LoadLanguages();
             State.NotifyRulesChanged();
             _applyResult.ForeColor = UiTheme.OkFore;
             _applyResult.Text = $"{count} 件を反映しました。次は ② でルールを確かめるか、③ で検証してください。";
@@ -359,6 +412,8 @@ internal sealed class TrendView : ViewBase
     {
         public override string ToString() => Name;
     }
+
+    private sealed record LanguageRow(string Name, string What, string Reviewed, string Latest, string Status, string Url);
 
     private sealed class SourceRow
     {

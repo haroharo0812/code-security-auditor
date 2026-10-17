@@ -31,7 +31,8 @@ public static class TrendAnalyzer
         IReadOnlyList<RuleDefinition> rules,
         IReadOnlyList<TrendSignal> signals,
         FrameworkSupportTable currentFrameworks,
-        TrendCriteria criteria)
+        TrendCriteria criteria,
+        IReadOnlyDictionary<string, string>? settings = null)
     {
         var proposals = new List<RuleProposal>();
         var kev = signals.Where(s => s.SourceCode == "cisa-kev" && s.Key.StartsWith("CWE-", StringComparison.Ordinal))
@@ -120,6 +121,9 @@ public static class TrendAnalyzer
             proposals.Add(frameworks);
         }
 
+        proposals.AddRange(CreateLanguageProposals(signals, settings ?? new Dictionary<string, string>()));
+        proposals.AddRange(CreateObsoletionProposals(rules, signals));
+
         var guidance = signals.FirstOrDefault(s => s.SourceCode == "openssf-ai-guide" && s.Key == "changed");
         if (guidance is not null)
         {
@@ -134,6 +138,114 @@ public static class TrendAnalyzer
         }
 
         return proposals;
+    }
+
+    /// <summary>
+    /// 言語・SQL 方言の新しい版が出たら、解析器とルールの確認を促す案。
+    /// C# は dotnet/csharplang の版の一覧、SQL 方言は各 RDBMS のサポート期限の一覧の「最新の版」と、確認済みの版を比べる。
+    /// </summary>
+    public static IEnumerable<RuleProposal> CreateLanguageProposals(IReadOnlyList<TrendSignal> signals, IReadOnlyDictionary<string, string> settings)
+    {
+        foreach (var language in LanguageCatalog.Languages.Where(l => l.ReviewedVersion.Length > 0))
+        {
+            var reviewed = ReviewedVersion(language, settings);
+            var (latest, detail) = FindLatest(language, signals, reviewed);
+
+            if (latest is null || Platform.ProductVersion.Compare(latest, reviewed) <= 0)
+            {
+                continue;
+            }
+
+            yield return new RuleProposal
+            {
+                Kind = ProposalKind.ReviewLanguageSupport,
+                Title = $"{language.Name} の新しい版 {latest} が出ています（同梱の解析器・ルールは {reviewed} まで確認済み）。新しい文法・機能で見逃しや誤検知が出ないか確認してください",
+                Detail = $"{detail}　仕様: {language.ReferenceUrl}　反映すると「{latest} まで確認済み」として記録します。",
+                SourceCode = language.SpecSource,
+                Payload = $"{language.Code}|{latest}",
+            };
+        }
+    }
+
+    /// <summary>確認済みの版（人が反映して上げた版。無ければ同梱の版）。</summary>
+    public static string ReviewedVersion(SupportedLanguage language, IReadOnlyDictionary<string, string> settings) =>
+        settings.TryGetValue(LanguageCatalog.SettingKey(language.Code), out var stored) && stored.Length > 0 ? stored : language.ReviewedVersion;
+
+    /// <summary>
+    /// 取得した傾向から、その言語・SQL 方言の最新の版を探す（見つからなければ null）。
+    /// C# は dotnet/csharplang の版の一覧の先頭、SQL 方言は製品のサポート期限の一覧で最も新しいサイクル。
+    /// </summary>
+    public static (string? Latest, string Detail) FindLatest(SupportedLanguage language, IReadOnlyList<TrendSignal> signals, string reviewed)
+    {
+        if (language.SpecSource == "csharp-language")
+        {
+            var top = signals.Where(s => s.SourceCode == "csharp-language").OrderBy(s => s.Rank).FirstOrDefault();
+            return top is null ? (null, string.Empty) : (top.Key.Replace("C# ", string.Empty, StringComparison.Ordinal), $"新しい機能: {top.Detail}（{top.Title}。プレビュー中の版も載ります）");
+        }
+
+        if (language.LifecycleProduct.Length > 0)
+        {
+            var top = signals.FirstOrDefault(s => s.SourceCode == "product-lifecycle" && s.Key == language.LifecycleProduct);
+            if (top is null)
+            {
+                return (null, string.Empty);
+            }
+
+            // Detail は「サイクル|最新バージョン」。確認済みの版の細かさ（3.54 なら 2 桁）に合わせて比べる
+            var parts = top.Detail.Split('|');
+            var latest = parts[0];
+            if (parts.Length > 1 && Platform.ProductVersion.Tokens(reviewed).Count > Platform.ProductVersion.Tokens(parts[0]).Count)
+            {
+                latest = string.Join(".", Platform.ProductVersion.Tokens(parts[1]).Take(Platform.ProductVersion.Tokens(reviewed).Count));
+            }
+
+            return (latest, top.Title);
+        }
+
+        return (null, string.Empty);
+    }
+
+    /// <summary>.NET の廃止 API のうちセキュリティ関連で、どのビルド診断ルールにも当たらないものを CSA-BLD-OBS に足す案。</summary>
+    public static IEnumerable<RuleProposal> CreateObsoletionProposals(IReadOnlyList<RuleDefinition> rules, IReadOnlyList<TrendSignal> signals)
+    {
+        var obsolete = signals.Where(s => s.SourceCode == "dotnet-obsoletions" && s.Value >= 1).ToList();
+        var target = rules.FirstOrDefault(r => r.RuleId == "CSA-BLD-OBS");
+        if (obsolete.Count == 0 || target is null)
+        {
+            yield break;
+        }
+
+        var regexes = rules.Where(r => r.Detector == DetectorKind.BuildDiagnostic)
+            .Select(r =>
+            {
+                try
+                {
+                    return RuleEngine.CreateRegex(r.Pattern);
+                }
+                catch (ArgumentException)
+                {
+                    return null;
+                }
+            })
+            .Where(r => r is not null)
+            .ToList();
+        var missing = obsolete.Where(s => !regexes.Any(r => r!.IsMatch(s.Key))).ToList();
+        if (missing.Count == 0)
+        {
+            yield break;
+        }
+
+        var covered = obsolete.Where(s => RuleEngine.CreateRegex(target.Pattern).IsMatch(s.Key)).Select(s => s.Key);
+        var all = covered.Concat(missing.Select(s => s.Key)).Distinct().OrderBy(k => k, StringComparer.Ordinal).ToList();
+        yield return new RuleProposal
+        {
+            Kind = ProposalKind.UpdateRulePattern,
+            RuleId = target.RuleId,
+            Title = $"セキュリティ関連の廃止 API {missing.Count} 件（{string.Join("、", missing.Select(s => s.Key).Take(6))}{(missing.Count > 6 ? " ほか" : string.Empty)}）を {target.RuleId} の検出対象に追加",
+            Detail = string.Join(" / ", missing.Select(s => $"{s.Key}: {s.Title}").Take(10)),
+            SourceCode = "dotnet-obsoletions",
+            Payload = "^(?:" + string.Join("|", all) + ")$",
+        };
     }
 
     /// <summary>Microsoft のセキュリティ規則のうち、どのルールにも対応づいていないものを追加する案。</summary>

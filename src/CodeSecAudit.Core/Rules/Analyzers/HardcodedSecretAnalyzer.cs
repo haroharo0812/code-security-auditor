@@ -17,14 +17,15 @@ public sealed partial class HardcodedSecretAnalyzer : IBuiltInAnalyzer
         "文字列リテラルと設定ファイルの値から、接続文字列のパスワード・秘密らしい名前に入れた値・"
         + "形の決まったトークン（秘密鍵 / AWS / GitHub / Entra のクライアントシークレット など）を探します。";
 
-    public string DefaultGlob => "*.cs;*.config;*.json;*.xml;*.settings;*.pubxml";
+    public string DefaultGlob => "*.cs;*.config;*.json;*.xml;*.settings;*.pubxml;*.ini;*.cnf;*.conf;*.env;*.yml;*.yaml";
 
     [GeneratedRegex(@"(?<name>[A-Za-z_][\w.]*)\s*(?:=|:)\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex AssignedTo();
 
     // 辞書の初期化 { "Password", "値" }・Add("Password", "値")・インデクサー ["Password"] = "値" のキー名。
     // 配列 ["a", "b", "c"] の要素どうしを「キーと値」と取り違えないよう、直前が { か Add( のものだけにする
-    [GeneratedRegex(@"(?:\{|Add\s*\(|TryAdd\s*\()\s*""(?<name>[^""]+)""\s*,\s*$|\[\s*""(?<name>[^""]+)""\s*\]\s*=\s*$", RegexOptions.CultureInvariant)]
+    // （new[] { … } / = { … } / new List<string> { … } の { は配列・リストなので除く）
+    [GeneratedRegex(@"(?:(?<![\]=>)]\s*)\{|\bAdd\s*\(|\bTryAdd\s*\()\s*""(?<name>[^""]+)""\s*,\s*$|\[\s*""(?<name>[^""]+)""\s*\]\s*=\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex DictionaryKey();
 
     // JSON の "Key": "value"
@@ -40,6 +41,10 @@ public sealed partial class HardcodedSecretAnalyzer : IBuiltInAnalyzer
 
     [GeneratedRegex(@"<(?<name>\w*(?:Password|Secret|ApiKey|Token)\w*)>(?<value>[^<]+)</\k<name>>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex XmlElement();
+
+    // .env / INI / my.cnf / YAML の「名前 = 値」「名前: 値」
+    [GeneratedRegex(@"(?m)^[ \t-]*(?:export\s+)?(?<name>[A-Za-z_][\w.-]*)[ \t]*[=:][ \t]*[""']?(?<value>[^""'\r\n#]+?)[""']?[ \t]*$", RegexOptions.CultureInvariant)]
+    private static partial Regex KeyValueLine();
 
     public IEnumerable<AnalyzerHit> Analyze(SourceFile file, AnalysisContext context)
     {
@@ -161,7 +166,7 @@ public sealed partial class HardcodedSecretAnalyzer : IBuiltInAnalyzer
             return true;
         }
 
-        foreach (var regex in new[] { JsonPair(), XmlAdd(), XmlSetting(), XmlElement() })
+        foreach (var regex in new[] { JsonPair(), XmlAdd(), XmlSetting(), XmlElement(), KeyValueLine() })
         {
             foreach (Match match in regex.Matches(text))
             {

@@ -25,6 +25,7 @@ public sealed class RuleEngine
             new FrameworkSupportAnalyzer(),
             new SecurityTodoAnalyzer(),
             new EmptyCatchAnalyzer(),
+            new PgSecurityDefinerAnalyzer(),
         }.ToDictionary(a => a.Name, StringComparer.OrdinalIgnoreCase);
 
     public static IReadOnlyCollection<IBuiltInAnalyzer> Analyzers => AnalyzerMap.Values.ToList();
@@ -133,7 +134,7 @@ public sealed class RuleEngine
     public static string DefaultGlob(RuleDefinition rule) => rule.Detector switch
     {
         DetectorKind.CodePattern or DetectorKind.TextPattern => "*.cs",
-        DetectorKind.ConfigPattern => "*.config;*.json;*.xml;*.settings;*.pubxml",
+        DetectorKind.ConfigPattern => "*.config;*.json;*.xml;*.settings;*.pubxml;*.conf;*.cnf;*.ini;*.ora;*.yml;*.yaml;*.manifest;*.env;Dockerfile;Containerfile",
         DetectorKind.SqlScriptPattern => "*.sql",
         DetectorKind.ProjectPattern => "*.csproj;*.props;*.targets",
         DetectorKind.Analyzer when AnalyzerMap.TryGetValue(rule.Pattern.Trim(), out var analyzer) => analyzer.DefaultGlob,
@@ -262,6 +263,11 @@ public sealed class RuleEngine
                 : $"組み込み解析器「{rule.Pattern}」はありません。使えるもの: {string.Join(", ", AnalyzerMap.Keys)}";
         }
 
+        if (rule.Detector == DetectorKind.Environment)
+        {
+            return EnvironmentPatterns.Contains(rule.Pattern.Trim()) ? null : $"稼働環境のルールの Pattern は {string.Join(" / ", EnvironmentPatterns)} のどれかです。";
+        }
+
         if (rule.Detector == DetectorKind.Dependency)
         {
             return DependencyPatterns.Contains(rule.Pattern.Trim()) ? null : $"依存パッケージのルールの Pattern は {string.Join(" / ", DependencyPatterns)} のどれかです。";
@@ -286,6 +292,9 @@ public sealed class RuleEngine
 
     /// <summary>依存パッケージのルールで使える Pattern。</summary>
     public static readonly string[] DependencyPatterns = { "vulnerable", "deprecated", "unknown-package", "unknown-version" };
+
+    /// <summary>稼働環境のルールで使える Pattern。</summary>
+    public static readonly string[] EnvironmentPatterns = { "eol", "patch", "cve", "checkpoint" };
 }
 
 /// <summary>*.cs;*.config のようなファイル名の絞り込み。パス区切りを含む指定はパス全体と比べる。</summary>

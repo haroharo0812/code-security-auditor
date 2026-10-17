@@ -94,5 +94,10 @@ public static class VerdictEvaluator
         {
             yield return $"依存パッケージの検査（{Labels.Of(scan.DependencyCheck)}）";
         }
+
+        if (settings.RequireEnvironmentCheck && scan.EnvironmentCheck != CheckState.Done)
+        {
+            yield return $"稼働環境の検査（{(scan.EnvironmentCheck == CheckState.NotApplicable ? "稼働環境が未登録" : Labels.Of(scan.EnvironmentCheck))}）";
+        }
     }
 }

@@ -72,6 +72,8 @@ internal sealed class RunView : ViewBase
         options.Controls.Add(optionFlow);
         _binaryFolder.CheckedChanged += (_, _) => _binaryPath.Enabled = _binaryFolder.Checked;
         _dependency.CheckedChanged += (_, _) => _existence.Enabled = _dependency.Checked;
+        _name.Leave += (_, _) => UpdatePrecondition();
+        _target.Leave += (_, _) => UpdatePrecondition();
 
         var runBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0, 8, 0, 4) };
         _cancel.Enabled = false;
@@ -143,6 +145,11 @@ internal sealed class RunView : ViewBase
     /// <summary>検証の前提（トレンドの鮮度・脆弱性データ）を見せる。古いと担保できないことを先に知らせる。</summary>
     private void UpdatePrecondition()
     {
+        var targetName = _name.Text.Trim().Length > 0 ? _name.Text.Trim() : (Directory.Exists(_target.Text.Trim()) ? new DirectoryInfo(_target.Text.Trim()).Name : string.Empty);
+        var profile = targetName.Length == 0 ? null : Services.Environment.GetProfile(targetName);
+        var environmentText = profile is null || profile.IsEmpty
+            ? $"稼働環境: 「{targetName}」は未登録（⑦ で OS・DB・.NET を登録すると、サポート期限・CVE も照合します）"
+            : $"稼働環境: {string.Join("、", profile.Items.Select(i => $"{i.ProductCode} {(i.Version.Length > 0 ? i.Version : i.Cycle)}".Trim()))}";
         var sources = Services.Trends.ListSources();
         var feed = sources.FirstOrDefault(s => s.Kind == TrendSourceKind.NuGetVulnerabilities);
         var last = sources.Where(s => s.LastFetchedAt is not null).Select(s => s.LastFetchedAt).Max();
@@ -159,6 +166,7 @@ internal sealed class RunView : ViewBase
             _precondition.ForeColor = UiTheme.Muted;
         }
 
+        lines.Add(environmentText);
         _precondition.Text = string.Join("　", lines);
     }
 
@@ -251,7 +259,7 @@ internal sealed class RunView : ViewBase
         _badge.BackColor = UiTheme.VerdictColor(scan.Verdict);
         _summary.Text = $"検証 #{scan.ScanId}　{scan.FileCount:N0} ファイル・{scan.LineCount:N0} 行　未対応: 緊急 {scan.CriticalCount} / 高 {scan.HighCount} / 中 {scan.MediumCount} / 低 {scan.LowCount} / 情報 {scan.InfoCount}　例外 {scan.ExceptionCount}"
                         + Environment.NewLine
-                        + $"ビルド解析 {Labels.Of(scan.BuildCheck)}・成果物 {Labels.Of(scan.BinaryCheck)}・依存パッケージ {Labels.Of(scan.DependencyCheck)}"
+                        + $"ビルド解析 {Labels.Of(scan.BuildCheck)}・成果物 {Labels.Of(scan.BinaryCheck)}・依存パッケージ {Labels.Of(scan.DependencyCheck)}・稼働環境 {Labels.Of(scan.EnvironmentCheck)}"
                         + Environment.NewLine + scan.VerdictReason.Replace(Environment.NewLine, " ", StringComparison.Ordinal);
         _resultPanel.Visible = true;
     }

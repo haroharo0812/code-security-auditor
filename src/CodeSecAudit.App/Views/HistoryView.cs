@@ -27,7 +27,7 @@ internal sealed class HistoryView : ViewBase
         UiTheme.AddColumn(_scans, "中", nameof(ScanRow.Medium), 50, rightAligned: true);
         UiTheme.AddColumn(_scans, "低", nameof(ScanRow.Low), 50, rightAligned: true);
         UiTheme.AddColumn(_scans, "例外", nameof(ScanRow.Exceptions), 50, rightAligned: true);
-        UiTheme.AddColumn(_scans, "段階（ビルド/成果物/依存）", nameof(ScanRow.Stages), 200);
+        UiTheme.AddColumn(_scans, "段階（ビルド/成果物/依存/環境）", nameof(ScanRow.Stages), 250);
         UiTheme.AddColumn(_scans, "ルール一式の指紋", nameof(ScanRow.RuleSet), 140);
         UiTheme.AddColumn(_scans, "実施者", nameof(ScanRow.Operator), 100);
         _scans.SelectionChanged += (_, _) => Compare();
@@ -186,7 +186,7 @@ internal sealed class HistoryView : ViewBase
         public int Medium => Scan.MediumCount;
         public int Low => Scan.LowCount;
         public int Exceptions => Scan.ExceptionCount;
-        public string Stages => $"{Labels.Of(Scan.BuildCheck)} / {Labels.Of(Scan.BinaryCheck)} / {Labels.Of(Scan.DependencyCheck)}";
+        public string Stages => $"{Labels.Of(Scan.BuildCheck)} / {Labels.Of(Scan.BinaryCheck)} / {Labels.Of(Scan.DependencyCheck)} / {Labels.Of(Scan.EnvironmentCheck)}";
         public string RuleSet => Scan.RuleSetHash.Length > 12 ? Scan.RuleSetHash[..12] + "…" : Scan.RuleSetHash;
         public string Operator => Scan.Operator;
     }

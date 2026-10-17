@@ -75,6 +75,7 @@ public static class HtmlReportWriter
         StageRow(html, "② ビルド解析", scan.BuildCheck, scan.BuildSummary);
         StageRow(html, "③ ビルド成果物", scan.BinaryCheck, scan.BinarySummary);
         StageRow(html, "④ 依存パッケージ", scan.DependencyCheck, scan.DependencySummary);
+        StageRow(html, "⑤ 稼働環境（OS・DB）", scan.EnvironmentCheck, scan.EnvironmentSummary);
         html.Append("</table>");
 
         if (data.TrendSources.Count > 0)
@@ -193,8 +194,12 @@ public static class HtmlReportWriter
         html.Append("<h2>6. 検証したビルド成果物</h2>");
         ArtifactTable(html, data, ownOnly: false);
 
-        // 7. 限界
-        html.Append("<h2>7. この検証で分からないこと</h2><ul>");
+        // 7. 稼働環境
+        html.Append("<h2>7. 稼働環境（OS・データベース・.NET ランタイム）</h2>");
+        EnvironmentSection(html, data);
+
+        // 8. 限界
+        html.Append("<h2>8. この検証で分からないこと</h2><ul>");
         foreach (var item in ReportData.Limitations)
         {
             html.Append($"<li>{E(item)}</li>");
@@ -245,7 +250,7 @@ public static class HtmlReportWriter
         }
 
         html.Append("<h2>2. 検証の基準</h2><table><tr><th>項目</th><th>内容</th></tr>");
-        Row(html, "検証の段階", $"① ソース {Labels.Of(CheckState.Done)}／② ビルド解析 {Labels.Of(scan.BuildCheck)}／③ 成果物 {Labels.Of(scan.BinaryCheck)}／④ 依存パッケージ {Labels.Of(scan.DependencyCheck)}");
+        Row(html, "検証の段階", $"① ソース {Labels.Of(CheckState.Done)}／② ビルド解析 {Labels.Of(scan.BuildCheck)}／③ 成果物 {Labels.Of(scan.BinaryCheck)}／④ 依存パッケージ {Labels.Of(scan.DependencyCheck)}／⑤ 稼働環境 {Labels.Of(scan.EnvironmentCheck)}");
         Row(html, "不合格の基準", $"{Labels.Of(data.Settings.FailThreshold)}以上の未対応が 1 件でもあれば不合格");
         Row(html, "検証ルール", $"{scan.RuleCount} 本（指紋 <span class=\"mono\">{E(scan.RuleSetHash)}</span>）。OWASP Top 10:2025・CWE Top 25・CISA KEV・Microsoft のセキュリティ規則・OpenSSF の AI コード指針に基づく");
         Row(html, "情報源の取得日", data.TrendSources.Count == 0 ? "-" : string.Join("<br>", data.TrendSources.Select(s => $"{E(s.Name)}: {(s.LastFetchedAt is null ? "未取得" : s.LastFetchedAt.Value.ToString("yyyy-MM-dd HH:mm"))}")));
@@ -256,12 +261,15 @@ public static class HtmlReportWriter
         html.Append($"<p>成果物一式の指紋（全ファイルの相対パスと SHA-256 から算出）: <span class=\"mono\">{E(data.ManifestHash.Length == 0 ? "（成果物の検査を実施していません）" : data.ManifestHash)}</span></p>");
         ArtifactTable(html, data, ownOnly: true);
 
-        html.Append("<h2>4. 残るリスクと例外</h2>");
+        html.Append("<h2>4. 稼働環境と確認ポイント</h2>");
+        EnvironmentSection(html, data);
+
+        html.Append("<h2>5. 残るリスクと例外</h2>");
         var residual = data.OpenFindings.GroupBy(f => f.Severity).OrderByDescending(g => g.Key).ToList();
         html.Append("<p>未対応: " + (residual.Count == 0 ? "なし" : string.Join("／", residual.Select(g => $"{Labels.Of(g.Key)} {g.Count()} 件"))) + "</p>");
         ExceptionTable(html, data);
 
-        html.Append("<h2>5. この担保の限界</h2><ul>");
+        html.Append("<h2>6. この担保の限界</h2><ul>");
         foreach (var item in ReportData.Limitations)
         {
             html.Append($"<li>{E(item)}</li>");
@@ -269,7 +277,7 @@ public static class HtmlReportWriter
 
         html.Append("</ul>");
 
-        html.Append("<h2>6. 確認・承認</h2><table class=\"sign\"><tr><th style=\"width:20%\">役割</th><th style=\"width:30%\">氏名</th><th style=\"width:25%\">日付</th><th>署名・印</th></tr>");
+        html.Append("<h2>7. 確認・承認</h2><table class=\"sign\"><tr><th style=\"width:20%\">役割</th><th style=\"width:30%\">氏名</th><th style=\"width:25%\">日付</th><th>署名・印</th></tr>");
         foreach (var role in new[] { "検証実施者", "確認者（レビュー）", "承認者" })
         {
             html.Append($"<tr><td>{role}</td><td>{(role == "検証実施者" ? E(scan.Operator) : string.Empty)}</td><td></td><td></td></tr>");
@@ -315,6 +323,53 @@ public static class HtmlReportWriter
 
     private static void Card(StringBuilder html, string label, int count, string css) =>
         html.Append($"<div class=\"card\"><span class=\"sev {css}\">{label}</span><b>{count}</b></div>");
+
+    /// <summary>稼働環境の製品ごとの照合結果と、確認ポイントの結果。</summary>
+    private static void EnvironmentSection(StringBuilder html, ReportData data)
+    {
+        var items = data.EnvironmentItems;
+        if (items.Count == 0)
+        {
+            html.Append($"<p class=\"muted\">{E(data.Scan.EnvironmentSummary.Length > 0 ? data.Scan.EnvironmentSummary : "稼働環境は登録されていません。")}</p>");
+        }
+        else
+        {
+            html.Append("<table><tr><th>製品</th><th>版</th><th>バージョン</th><th>サポート期限</th><th>このサイクルの最新</th><th>CVE（NVD）</th></tr>");
+            foreach (var item in items)
+            {
+                var eol = item.EolDate is null ? (item.Eol ? "終了済み" : "-") : item.EolDate.Value.ToString("yyyy-MM-dd");
+                var eolHtml = item.Eol ? $"<span class=\"state-Failed\">{E(eol)}（終了）</span>" : E(eol);
+                var cve = item.CveCount > 0
+                    ? $"<span class=\"state-Failed\">{E(item.CveStatus)}</span><br><span class=\"muted mono\">{E(string.Join(" / ", item.TopCves.Take(5)))}</span>"
+                    : E(item.CveStatus);
+                html.Append($"<tr><td>{E(item.ProductName)}</td><td>{E(item.Cycle)}</td><td class=\"mono\">{E(item.Version)}</td><td>{eolHtml}</td><td class=\"mono\">{E(item.Latest)}</td><td>{cve}</td></tr>");
+            }
+
+            html.Append("</table>");
+        }
+
+        if (data.Checkpoints.Count == 0)
+        {
+            return;
+        }
+
+        html.Append("<h3>OS・DB の確認ポイント（検証時点の記録）</h3>");
+        html.Append("<table><tr><th>範囲</th><th>確認ポイント</th><th>重さ</th><th>結果</th><th>メモ</th><th>確認者・日時</th></tr>");
+        foreach (var c in data.Checkpoints)
+        {
+            var css = c.Status switch
+            {
+                CheckpointStatus.Ok => "state-Done",
+                CheckpointStatus.NeedsAction => "state-Failed",
+                CheckpointStatus.Unchecked => "state-NotRun",
+                _ => "muted",
+            };
+            html.Append($"<tr><td>{E(c.Scope)}</td><td><b>{E(c.Code)}</b> {E(c.Title)}</td><td>{Sev(c.Severity)}</td><td class=\"{css}\">{E(Labels.Of(c.Status))}</td>"
+                        + $"<td>{E(c.Note)}</td><td>{E(c.CheckedBy)}<br>{E(c.CheckedAt?.ToString("yyyy-MM-dd HH:mm") ?? string.Empty)}</td></tr>");
+        }
+
+        html.Append("</table>");
+    }
 
     private static void ExceptionTable(StringBuilder html, ReportData data)
     {

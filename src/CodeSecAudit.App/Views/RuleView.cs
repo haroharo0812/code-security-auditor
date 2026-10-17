@@ -48,6 +48,7 @@ internal sealed class RuleView : ViewBase
     private readonly CheckBox _requireBuild = new() { Text = "ビルド解析を必須にする", AutoSize = true };
     private readonly CheckBox _requireBinary = new() { Text = "ビルド成果物の検査を必須にする", AutoSize = true };
     private readonly CheckBox _requireDependency = new() { Text = "依存パッケージの検査を必須にする", AutoSize = true };
+    private readonly CheckBox _requireEnvironment = new() { Text = "稼働環境（OS・DB・.NET）の検査を必須にする（⑦ の登録・CVE の取り込み・確認ポイントがすべて済んでいること）", AutoSize = true };
     private readonly NumericUpDown _feedAge = new() { Minimum = 1, Maximum = 90, Width = 70 };
     private readonly NumericUpDown _pbkdf2 = new() { Minimum = 10_000, Maximum = 10_000_000, Increment = 10_000, Width = 110, ThousandsSeparator = true };
     private readonly DataGridView _settingsGrid = UiTheme.Grid();
@@ -214,6 +215,7 @@ internal sealed class RuleView : ViewBase
         flow.Controls.Add(_requireBuild);
         flow.Controls.Add(_requireBinary);
         flow.Controls.Add(_requireDependency);
+        flow.Controls.Add(_requireEnvironment);
         flow.Controls.Add(new Flow { Controls = { UiTheme.FieldLabel("脆弱性データの有効期間:"), _feedAge, UiTheme.Caption("日（これより古いフィードでは依存の検査を実施済みとみなさない）") } });
         flow.Controls.Add(new Flow { Controls = { UiTheme.FieldLabel("PBKDF2(SHA-256) の最小反復:"), _pbkdf2, UiTheme.Caption("回（OWASP Password Storage Cheat Sheet: 600,000）") } });
         var save = UiTheme.PrimaryButton("判定基準を保存", 140);
@@ -537,6 +539,7 @@ internal sealed class RuleView : ViewBase
         _requireBuild.Checked = settings.RequireBuildCheck;
         _requireBinary.Checked = settings.RequireBinaryCheck;
         _requireDependency.Checked = settings.RequireDependencyCheck;
+        _requireEnvironment.Checked = settings.RequireEnvironmentCheck;
         _feedAge.Value = Math.Clamp(TrendService.GetInt(Services.Rules.GetSettings(), "verdict.feed_max_age_days", 7), 1, 90);
         _pbkdf2.Value = Math.Clamp(settings.Pbkdf2MinSha256, (int)_pbkdf2.Minimum, (int)_pbkdf2.Maximum);
         _settingsGrid.DataSource = Services.Rules.ListSettings()
@@ -570,6 +573,7 @@ internal sealed class RuleView : ViewBase
         Services.Rules.SaveSetting("verdict.require_build", _requireBuild.Checked ? "true" : "false");
         Services.Rules.SaveSetting("verdict.require_binary", _requireBinary.Checked ? "true" : "false");
         Services.Rules.SaveSetting("verdict.require_dependency", _requireDependency.Checked ? "true" : "false");
+        Services.Rules.SaveSetting("verdict.require_environment", _requireEnvironment.Checked ? "true" : "false");
         Services.Rules.SaveSetting("verdict.feed_max_age_days", ((int)_feedAge.Value).ToString(System.Globalization.CultureInfo.InvariantCulture));
         Services.Rules.SaveSetting("crypto.pbkdf2_min_sha256", ((int)_pbkdf2.Value).ToString(System.Globalization.CultureInfo.InvariantCulture));
         LoadPolicy();

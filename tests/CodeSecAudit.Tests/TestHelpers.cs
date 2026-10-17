@@ -83,7 +83,7 @@ internal sealed class FakeWebFetcher : IWebFetcher
         Requested.Add(url);
         return _responses.TryGetValue(url, out var body)
             ? Task.FromResult(body)
-            : throw new HttpRequestException($"404: {url}");
+            : throw new HttpRequestException($"404: {url}", null, System.Net.HttpStatusCode.NotFound);
     }
 
     public Task<string> PostJsonAsync(string url, string json, CancellationToken cancellationToken = default) =>

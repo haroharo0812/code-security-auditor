@@ -23,7 +23,7 @@ public sealed partial class SqlInjectionAnalyzer : IBuiltInAnalyzer
     public string DefaultGlob => "*.cs";
 
     // 実行する側。種類によって「SQL らしさ」の確認が要るかどうかが変わる
-    [GeneratedRegex(@"\bnew\s+(?:System\.Data\.SqlClient\.|Microsoft\.Data\.SqlClient\.)?(?:Sql|SqlCe|OleDb|Odbc|Npgsql|MySql|Sqlite|SQLite|Oracle)(?:Command|DataAdapter)\s*\(", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\bnew\s+(?:System\.Data\.SqlClient\.|Microsoft\.Data\.SqlClient\.)?(?:Sql|SqlCe|OleDb|Odbc|Npgsql|MySql|Sqlite|SQLite|Oracle|DB2|Db2|Fb)(?:Command|DataAdapter)\s*\(", RegexOptions.CultureInvariant)]
     private static partial Regex ConstructorSink();
 
     [GeneratedRegex(@"\.CommandText\s*=(?!=)", RegexOptions.CultureInvariant)]

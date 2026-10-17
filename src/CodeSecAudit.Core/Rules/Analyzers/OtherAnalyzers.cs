@@ -302,6 +302,50 @@ public sealed partial class SecurityTodoAnalyzer : IBuiltInAnalyzer
 }
 
 /// <summary>
+/// PostgreSQL の SECURITY DEFINER 関数に search_path の固定が無い（CWE-427）。
+/// CREATE FUNCTION / PROCEDURE ごとに区切り、その中に SECURITY DEFINER があって SET search_path が無いものを指摘する。
+/// （正規表現 1 本だと関数の本体をまたいで判定してしまうため、文ごとに分けて見る）
+/// </summary>
+public sealed partial class PgSecurityDefinerAnalyzer : IBuiltInAnalyzer
+{
+    public string Name => "PgSecurityDefiner";
+
+    public string Description => "SQL スクリプトの CREATE FUNCTION / PROCEDURE ごとに、SECURITY DEFINER なのに SET search_path が無いものを探します（PostgreSQL）。";
+
+    public string DefaultGlob => "*.sql";
+
+    [GeneratedRegex(@"(?i)\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:FUNCTION|PROCEDURE)\b", RegexOptions.CultureInvariant)]
+    private static partial Regex Create();
+
+    [GeneratedRegex(@"(?i)\bSECURITY\s+DEFINER\b", RegexOptions.CultureInvariant)]
+    private static partial Regex Definer();
+
+    [GeneratedRegex(@"(?i)\bSET\s+search_path\b", RegexOptions.CultureInvariant)]
+    private static partial Regex SearchPath();
+
+    public IEnumerable<AnalyzerHit> Analyze(SourceFile file, AnalysisContext context)
+    {
+        if (file.Kind != SourceKind.Sql)
+        {
+            yield break;
+        }
+
+        var text = context.GetMaskedScript(file);
+        var starts = Create().Matches(text).Select(m => m.Index).ToList();
+        for (var i = 0; i < starts.Count; i++)
+        {
+            var end = i + 1 < starts.Count ? starts[i + 1] : text.Length;
+            var segment = text[starts[i]..end];
+            var definer = Definer().Match(segment);
+            if (definer.Success && !SearchPath().IsMatch(segment))
+            {
+                yield return new AnalyzerHit(starts[i] + definer.Index, "SECURITY DEFINER の関数・プロシージャに SET search_path がありません。");
+            }
+        }
+    }
+}
+
+/// <summary>
 /// 空の catch（CWE-390）。中身もコメントも無いものだけを指摘する。
 /// 「ここは失敗しても続行してよい」とコメントで理由を書いてある catch は、意図して握っているので指摘しない。
 /// </summary>

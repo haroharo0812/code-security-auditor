@@ -186,6 +186,7 @@ public static class MarkdownReportWriter
         md.AppendLine($"| ② ビルド解析 | {Labels.Of(scan.BuildCheck)} | {Cell(scan.BuildSummary)} |");
         md.AppendLine($"| ③ ビルド成果物 | {Labels.Of(scan.BinaryCheck)} | {Cell(scan.BinarySummary)} |");
         md.AppendLine($"| ④ 依存パッケージ | {Labels.Of(scan.DependencyCheck)} | {Cell(scan.DependencySummary)} |");
+        md.AppendLine($"| ⑤ 稼働環境（OS・DB） | {Labels.Of(scan.EnvironmentCheck)} | {Cell(scan.EnvironmentSummary)} |");
         md.AppendLine();
         md.AppendLine($"- 検証ルール {scan.RuleCount} 本（指紋 `{scan.RuleSetHash}`）");
         md.AppendLine($"- トレンドの基準日: {(scan.TrendBasisAt is null ? "未取得" : scan.TrendBasisAt.Value.ToString("yyyy-MM-dd HH:mm"))}");
@@ -256,6 +257,36 @@ public static class MarkdownReportWriter
         }
 
         md.AppendLine();
+        var environment = data.EnvironmentItems;
+        if (environment.Count > 0 || data.Checkpoints.Count > 0)
+        {
+            md.AppendLine("## 稼働環境（OS・DB・.NET）");
+            md.AppendLine();
+            if (environment.Count > 0)
+            {
+                md.AppendLine("| 製品 | 版 | バージョン | サポート期限 | 最新 | CVE |");
+                md.AppendLine("|---|---|---|---|---|---|");
+                foreach (var item in environment)
+                {
+                    md.AppendLine($"| {Cell(item.ProductName)} | {Cell(item.Cycle)} | {Cell(item.Version)} | {(item.EolDate is null ? (item.Eol ? "終了済み" : "-") : item.EolDate.Value.ToString("yyyy-MM-dd"))}{(item.Eol ? "（終了）" : string.Empty)} | {Cell(item.Latest)} | {Cell(item.CveStatus)} |");
+                }
+
+                md.AppendLine();
+            }
+
+            if (data.Checkpoints.Count > 0)
+            {
+                md.AppendLine("| 範囲 | 確認ポイント | 結果 | メモ | 確認者 |");
+                md.AppendLine("|---|---|---|---|---|");
+                foreach (var c in data.Checkpoints)
+                {
+                    md.AppendLine($"| {Cell(c.Scope)} | {Cell(c.Code + " " + c.Title)} | {Labels.Of(c.Status)} | {Cell(c.Note)} | {Cell(c.CheckedBy)} |");
+                }
+
+                md.AppendLine();
+            }
+        }
+
         md.AppendLine("## この検証で分からないこと");
         md.AppendLine();
         foreach (var item in ReportData.Limitations)

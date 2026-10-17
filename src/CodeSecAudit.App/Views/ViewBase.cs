@@ -13,6 +13,7 @@ internal enum AppTab
     Results = 3,
     Reports = 4,
     History = 5,
+    Environment = 6,
 }
 
 /// <summary>画面間で共有する状態（いま見ている検証など）。</summary>

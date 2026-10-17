@@ -13,7 +13,7 @@ namespace CodeSecAudit.Core.Rules;
 /// ・Microsoft のセキュリティ系コード分析ルール（CA2100 / CA23xx / CA3xxx / CA53xx〜54xx）
 /// ・OpenSSF「Security-Focused Guide for AI Code Assistant Instructions」が挙げる、AI 生成コードの落としやすい点
 /// </summary>
-public static class BuiltInCatalog
+public static partial class BuiltInCatalog
 {
     private const string Cs = "*.cs";
     private const string CsAndConfig = "*.cs;*.config;*.json;*.xml;*.settings;*.pubxml";
@@ -48,7 +48,7 @@ public static class BuiltInCatalog
             Enabled = true,
         };
 
-    public static IReadOnlyList<RuleDefinition> Rules { get; } = CreateRules();
+    public static IReadOnlyList<RuleDefinition> Rules { get; } = CreateRules().Concat(CreatePlatformRules()).ToList();
 
     private static List<RuleDefinition> CreateRules() => new()
     {
@@ -235,14 +235,14 @@ public static class BuiltInCatalog
             "この URL を https:// に変更してください。接続先が HTTPS に対応していない場合はその旨をコメントで残し、送受信する値に秘密情報が含まれないことを確認すること。",
             CweUrl("319"), skipTests: true),
         R("CSA-CON-001", "SQL Server への接続を暗号化していない（Encrypt=False）", "通信", "CWE-319", "A04:2025", "",
-            DetectorKind.TextPattern, @"(?i)(?<!(?:Server|Data\s*Source|Address|Addr)\s*=\s*(?:tcp:)?(?:\.|localhost|\(local\)|\(localdb\)|127\.0\.0\.1)[^;""\r\n]*;[^""\r\n]*)(?:^|[;""'])\s*Encrypt\s*=\s*(?:False|No|Optional)\s*(?=[;""']|$)|\.\s*Encrypt\s*=\s*(?:false|SqlConnectionEncryptOption\s*\.\s*Optional)\b", CsAndConfig, Severity.Medium,
+            DetectorKind.TextPattern, @"(?i)(?<!(?:Server|Data\s*Source|Address|Addr|Host)\s*=\s*(?:tcp:)?(?:\.|localhost|\(local\)|\(localdb\)|127\.0\.0\.1)[^;""\r\n]*;[^""\r\n]*)(?:^|[;""'])\s*Encrypt\s*=\s*(?:False|No|Optional)\s*(?=[;""']|$)|\.\s*Encrypt\s*=\s*(?:false|SqlConnectionEncryptOption\s*\.\s*Optional)\b", CsAndConfig, Severity.Medium,
             "接続文字列で Encrypt=False（または Optional）を指定しています。",
             "Microsoft.Data.SqlClient は 4.0 以降、既定で暗号化します。わざわざ外すと、社内 LAN でもパスワードや業務データが平文で流れます（接続先が同じ PC（. / localhost / (local) / (localdb)）のものは、ネットワークを通らないので対象外）。",
             "Encrypt=True（または Mandatory / Strict）にし、サーバーに正式な証明書を入れます。",
             "接続文字列の Encrypt を True（推奨は Mandatory、SQL Server 2022 以降なら Strict）に変更してください。サーバー証明書が自己署名の場合は、正式な証明書の導入を前提に TODO を残し、本番用の設定で TrustServerCertificate=True を使わないこと。",
             "https://learn.microsoft.com/sql/connect/ado-net/connection-string-syntax"),
         R("CSA-CON-002", "サーバー証明書を検証せずに接続している（TrustServerCertificate=True）", "通信", "CWE-295", "A07:2025", "",
-            DetectorKind.TextPattern, @"(?i)(?<!(?:Server|Data\s*Source|Address|Addr)\s*=\s*(?:tcp:)?(?:\.|localhost|\(local\)|\(localdb\)|127\.0\.0\.1)[^;""\r\n]*;[^""\r\n]*)(?:^|[;""'])\s*TrustServerCertificate\s*=\s*(?:True|Yes)\s*(?=[;""']|$)|\.\s*TrustServerCertificate\s*=\s*true\b", CsAndConfig, Severity.Low,
+            DetectorKind.TextPattern, @"(?i)(?<!(?:Server|Data\s*Source|Address|Addr|Host)\s*=\s*(?:tcp:)?(?:\.|localhost|\(local\)|\(localdb\)|127\.0\.0\.1)[^;""\r\n]*;[^""\r\n]*)(?:^|[;""'])\s*Trust\s*Server\s*Certificate\s*=\s*(?:True|Yes)\s*(?=[;""']|$)|\.\s*TrustServerCertificate\s*=\s*true\b", CsAndConfig, Severity.Low,
             "TrustServerCertificate=True を指定しています。",
             "暗号化はされますが相手のサーバーを確かめないため、なりすましたサーバーに接続しても気付けません。Microsoft は本番での使用を勧めていません（開発用の自己署名証明書に限る）。接続先が同じ PC（. / localhost / (local) / (localdb)）のものは対象外です。",
             "本番では正式な証明書をサーバーに入れ、TrustServerCertificate を外します。開発端末のローカル接続だけなら、理由を書いてリスク受容として登録します。",
@@ -310,7 +310,7 @@ public static class BuiltInCatalog
             CweUrl("78")),
         R("CSA-SQL-005", "public / guest に権限を付与している", "権限", "CWE-732", "A01:2025", "",
             DetectorKind.SqlScriptPattern, @"(?i)\bGRANT\b[^;]*?\bTO\s+(?:\[?public\]?|\[?guest\]?)\b", "", Severity.High,
-            "public または guest に権限を付与しています。",
+            "public または guest に権限を付与しています（Oracle の UTL_FILE / UTL_HTTP などを PUBLIC に与えている場合を含む）。",
             "データベースに接続できるすべてのユーザーが操作できてしまいます（アクセス制御の不備は OWASP 2025 で 1 位）。",
             "アプリ専用のロールを作り、そのロールにだけ必要な権限を付与します。",
             "public / guest への GRANT を削除し、アプリ専用のデータベースロール（CREATE ROLE）を作ってそのロールに必要最小限の権限を付与する SQL に書き換えてください。",
@@ -329,10 +329,10 @@ public static class BuiltInCatalog
             "db_datareader / db_datawriter か、必要なストアドへの EXECUTE だけを与えます。",
             "db_owner / sysadmin の付与をやめ、必要最小限の権限（EXECUTE ON SCHEMA::dbo、または対象テーブルへの SELECT/INSERT/UPDATE）に置き換える SQL に書き換えてください。",
             CweUrl("269")),
-        R("CSA-SQL-008", "SQL スクリプトにログインのパスワードを書き込んでいる", "認証情報", "CWE-798", "A07:2025", "",
-            DetectorKind.SqlScriptPattern, @"(?i)\b(?:CREATE|ALTER)\s+LOGIN\b[^;]*?\bPASSWORD\s*=\s*N?'(?!\$\()[^']+'", "", Severity.High,
-            "CREATE / ALTER LOGIN にパスワードを直書きしています。",
-            "スクリプトが共有・リポジトリに残ると、データベースのパスワードが漏れます。",
+        R("CSA-SQL-008", "SQL スクリプトにログイン・ユーザーのパスワードを書き込んでいる", "認証情報", "CWE-798", "A07:2025", "",
+            DetectorKind.SqlScriptPattern, @"(?i)\b(?:CREATE|ALTER)\s+(?:LOGIN|ROLE|USER)\b[^;]*?(?:\bPASSWORD\s*=?\s*N?'(?!\$\(|:)[^']+'|\bIDENTIFIED\s+(?:WITH\s+\w+\s+)?BY\s+(?:'(?!\$\()[^']+'|""[^""]+""|(?!VALUES\b)\w+))", "", Severity.High,
+            "CREATE / ALTER LOGIN・ROLE・USER にパスワードを直書きしています（SQL Server・PostgreSQL の PASSWORD 句、MySQL / MariaDB / Oracle の IDENTIFIED BY 句）。",
+            "スクリプトが共有・リポジトリに残ると、データベースのパスワードが漏れます。PostgreSQL の公式文書は、CREATE ROLE … PASSWORD は平文で送られ、履歴やログに残りうると注意しています。",
             "Windows 認証のログインを使うか、パスワードは sqlcmd 変数（$(Password)）で実行時に渡します。",
             "パスワードの直書きを sqlcmd 変数 $(AppPassword) に置き換え、実行時に -v で渡す手順を README に書いてください。可能なら Windows 認証のログイン（CREATE LOGIN [ドメイン\\ユーザー] FROM WINDOWS）に変更すること。",
             CweUrl("798"), mask: true),
@@ -601,6 +601,34 @@ public static class BuiltInCatalog
             HomeUrl = "https://best.openssf.org/Security-Focused-Guide-for-AI-Code-Assistant-Instructions", Kind = TrendSourceKind.AiCodeGuidance,
             TrustNote = "オープンソースのセキュリティ団体 OpenSSF による、AI コーディング支援に与えるべきセキュリティ指示の指針。内容が更新されたら、AI 生成コード向けのルールを見直す。", SortOrder = 70,
         },
+        new()
+        {
+            Code = "product-lifecycle", Name = "OS・RDBMS・ランタイムのサポート期限と最新版", Publisher = "endoflife.date（各ベンダーの公式発表を集約するオープンデータ）",
+            Url = "https://endoflife.date/api/v1/products/",
+            HomeUrl = "https://endoflife.date/", Kind = TrendSourceKind.ProductLifecycle,
+            TrustNote = "Windows / Windows Server / RHEL / Ubuntu / SQL Server / Oracle / PostgreSQL / MySQL / MariaDB / SQLite / Db2 / .NET の各版のリリース日・サポート終了日・最新バージョンを、ベンダーの公式ページを出典として機械可読にしたもの。稼働環境のサポート切れ判定と、SQL 方言の新しい版の検出に使う。", SortOrder = 80,
+        },
+        new()
+        {
+            Code = "nvd-cve", Name = "NVD CVE API 2.0（稼働環境の製品の CVE）", Publisher = "米国 NIST（National Vulnerability Database）",
+            Url = "https://services.nvd.nist.gov/rest/json/cves/2.0",
+            HomeUrl = "https://nvd.nist.gov/developers/vulnerabilities", Kind = TrendSourceKind.NvdCve,
+            TrustNote = "CVE に NIST が CPE（影響を受ける製品・バージョン範囲）と CVSS を付けた公式データ。⑦ 稼働環境に登録した製品の CVE だけを差分で取り込み、検証時は通信せずに登録バージョンと照合する。KEV に載る CVE は「実際に悪用された」印を付ける。API キーは環境変数 NVD_API_KEY でのみ指定（保存しない）。", SortOrder = 90,
+        },
+        new()
+        {
+            Code = "csharp-language", Name = "C# の言語バージョンの歴史", Publisher = "Microsoft（dotnet/csharplang）",
+            Url = "https://raw.githubusercontent.com/dotnet/csharplang/main/Language-Version-History.md",
+            HomeUrl = "https://github.com/dotnet/csharplang/blob/main/Language-Version-History.md", Kind = TrendSourceKind.CSharpLanguage,
+            TrustNote = "C# の言語設計チームが管理する、版ごとに入った機能の一覧。同梱の解析器が確認した版より新しい C# が出たら「言語仕様の確認」の見直し案を出す。", SortOrder = 100,
+        },
+        new()
+        {
+            Code = "dotnet-obsoletions", Name = ".NET の廃止 API（SYSLIB）の一覧", Publisher = "Microsoft（dotnet/docs）",
+            Url = "https://raw.githubusercontent.com/dotnet/docs/main/docs/fundamentals/syslib-diagnostics/obsoletions-overview.md",
+            HomeUrl = "https://learn.microsoft.com/dotnet/fundamentals/syslib-diagnostics/obsoletions-overview", Kind = TrendSourceKind.DotNetObsoletions,
+            TrustNote = ".NET で廃止になった API の公式一覧（Microsoft Learn の原稿）。暗号・シリアライズなどセキュリティ上の理由で廃止された API が増えたら、廃止 API の使用を検出するルールに取り込む。", SortOrder = 110,
+        },
     };
 
     /// <summary>設定の初期値（キー, 値, 説明）。</summary>
@@ -611,6 +639,7 @@ public static class BuiltInCatalog
         ("verdict.require_build", "true", "合格（担保）にはビルド解析の実施が必須"),
         ("verdict.require_binary", "true", "合格（担保）にはビルド成果物の検査が必須"),
         ("verdict.require_dependency", "true", "合格（担保）には依存パッケージの検査が必須"),
+        ("verdict.require_environment", "false", "合格（担保）には稼働環境（OS・DB・.NET）の検査が必須（既定は必須にしない）"),
         ("verdict.feed_max_age_days", "7", "脆弱性フィードがこの日数より古ければ、依存パッケージの検査を「実施」とみなさない"),
         ("crypto.pbkdf2_min_sha1", "1300000", "PBKDF2-HMAC-SHA1 の最小反復回数（OWASP Password Storage Cheat Sheet）"),
         ("crypto.pbkdf2_min_sha256", "600000", "PBKDF2-HMAC-SHA256 の最小反復回数（同上）"),

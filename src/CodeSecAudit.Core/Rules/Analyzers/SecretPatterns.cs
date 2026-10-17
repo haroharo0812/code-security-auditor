@@ -179,8 +179,18 @@ public static partial class SecretPatterns
             return m.Value[..(m.Groups["value"].Index - m.Index)] + Redact(value) + m.Value[(m.Groups["value"].Index - m.Index + value.Length)..];
         });
 
+        // 引用符なしの「名前: 値」「名前=値」（docker-compose.yml・.env・my.cnf・Dockerfile の ENV）
+        result = AssignedSecretBare().Replace(result, m =>
+        {
+            var value = m.Groups["value"].Value;
+            return IsPlaceholder(value) ? m.Value : m.Value[..(m.Groups["value"].Index - m.Index)] + Redact(value);
+        });
+
         return result;
     }
+
+    [GeneratedRegex(@"(?i)(?<![\w.-])[\w.-]*(?:password|passwd|pwd|secret|apikey|api_key|token)[\w.-]*[ \t]*[:=][ \t]*(?![""'$*])(?<value>[^\s""'#;,*]{3,})(?![^\s;,]*\*)", RegexOptions.CultureInvariant)]
+    private static partial Regex AssignedSecretBare();
 
     [GeneratedRegex(@"(?:password|passwd|pwd|secret|apikey|api_key|accesskey|privatekey|clientsecret|client_secret|token|credential)\w*""?\s*(?:=|:|,|value\s*=)\s*@?""(?<value>[^""\r\n]*)""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex AssignedSecretLiteral();

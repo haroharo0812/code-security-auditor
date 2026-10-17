@@ -258,7 +258,7 @@ internal sealed class ResultView : ViewBase
         _badge.Text = Labels.Of(_current.Verdict);
         _badge.BackColor = UiTheme.VerdictColor(_current.Verdict);
         _verdictText.Text = $"未対応: 緊急 {_current.CriticalCount} / 高 {_current.HighCount} / 中 {_current.MediumCount} / 低 {_current.LowCount} / 情報 {_current.InfoCount}　例外 {_current.ExceptionCount}　"
-                            + $"（ソース 実施済み・ビルド解析 {Labels.Of(_current.BuildCheck)}・成果物 {Labels.Of(_current.BinaryCheck)}・依存 {Labels.Of(_current.DependencyCheck)}）"
+                            + $"（ソース 実施済み・ビルド解析 {Labels.Of(_current.BuildCheck)}・成果物 {Labels.Of(_current.BinaryCheck)}・依存 {Labels.Of(_current.DependencyCheck)}・稼働環境 {Labels.Of(_current.EnvironmentCheck)}）"
                             + Environment.NewLine + _current.VerdictReason.Replace(Environment.NewLine, " ", StringComparison.Ordinal);
     }
 

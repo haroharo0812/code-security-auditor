@@ -6,6 +6,7 @@ using CodeSecAudit.Core.Reporting;
 using CodeSecAudit.Core.Repositories;
 using CodeSecAudit.Core.Rules;
 using CodeSecAudit.Core.Trends;
+using CodeSecAudit.Core.Platform;
 
 namespace CodeSecAudit.Core.Services;
 
@@ -22,12 +23,14 @@ public sealed class AppServices
         Rules = new RuleRepository(Database);
         Trends = new TrendRepository(Database);
         Scans = new ScanRepository(Database);
+        EnvironmentData = new EnvironmentRepository(Database);
         var factory = fetcherFactory ?? (() => new HttpWebFetcher());
-        TrendUpdate = new TrendService(Trends, Rules, factory);
-        Audit = new AuditService(Rules, Scans, Trends, factory);
-        Reports = new ReportService(Scans, Rules, Trends);
+        Environment = new EnvironmentService(EnvironmentData, factory);
+        TrendUpdate = new TrendService(Trends, Rules, factory) { Platform = Environment };
+        Audit = new AuditService(Rules, Scans, Trends, factory) { EnvironmentService = Environment };
+        Reports = new ReportService(Scans, Rules, Trends) { EnvironmentData = EnvironmentData };
         Exceptions = new ExceptionService(Scans, Rules);
-        Setup = new SetupService(Database, Rules, Trends);
+        Setup = new SetupService(Database, Rules, Trends) { EnvironmentData = EnvironmentData };
     }
 
     public AppConfig Config { get; }
@@ -35,6 +38,10 @@ public sealed class AppServices
     public RuleRepository Rules { get; }
     public TrendRepository Trends { get; }
     public ScanRepository Scans { get; }
+    public EnvironmentRepository EnvironmentData { get; }
+
+    /// <summary>⑦ 稼働環境（OS・DB・.NET）の登録・確認ポイント・サポート期限と CVE の取り込み。</summary>
+    public EnvironmentService Environment { get; }
 
     /// <summary>① 最新トレンドの取り込みと、ルールの見直し案の反映。</summary>
     public TrendService TrendUpdate { get; }
@@ -58,6 +65,8 @@ public sealed class SetupService
     private readonly RuleRepository _rules;
     private readonly TrendRepository _trends;
 
+    public EnvironmentRepository? EnvironmentData { get; init; }
+
     public SetupService(SqlDatabase db, RuleRepository rules, TrendRepository trends)
     {
         _db = db;
@@ -79,11 +88,38 @@ public sealed class SetupService
             }
         }
 
-        if (_trends.CountSources() == 0)
+        // 取得元は「足りないものだけ足す」（版を上げたときに新しい取得元が増えるため）
+        var existingSources = _trends.ListSources().Select(s => s.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var source in BuiltInCatalog.TrendSources.Where(s => !existingSources.Contains(s.Code)))
         {
-            foreach (var source in BuiltInCatalog.TrendSources)
+            _trends.SaveSource(source);
+            inserted++;
+        }
+
+        if (EnvironmentData is not null)
+        {
+            var products = EnvironmentData.ListProducts().Select(p => p.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var product in PlatformCatalog.Products.Where(p => !products.Contains(p.Code)))
             {
-                _trends.SaveSource(source);
+                EnvironmentData.SaveProduct(product);
+                inserted++;
+            }
+
+            var checkpoints = EnvironmentData.ListCheckpoints().Select(c => c.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var checkpoint in PlatformCatalog.Checkpoints.Where(c => !checkpoints.Contains(c.Code)))
+            {
+                EnvironmentData.SaveCheckpoint(checkpoint);
+                inserted++;
+            }
+        }
+
+        // 同梱ルールも「無いものだけ足す」（既存のルールの編集・トレンドの反映は残す）
+        var existingRules = _rules.ListRules().Select(r => r.RuleId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (existingRules.Count > 0)
+        {
+            foreach (var rule in BuiltInCatalog.Rules.Where(r => !existingRules.Contains(r.RuleId)))
+            {
+                _rules.SaveRule(rule.Clone(), "seed", "同梱ルールの追加（版の更新）", changedBy);
                 inserted++;
             }
         }
@@ -197,6 +233,8 @@ public sealed class ReportService
     private readonly RuleRepository _rules;
     private readonly TrendRepository _trends;
 
+    public EnvironmentRepository? EnvironmentData { get; init; }
+
     public ReportService(ScanRepository scans, RuleRepository rules, TrendRepository trends)
     {
         _scans = scans;
@@ -228,6 +266,8 @@ public sealed class ReportService
             Settings = AuditService.LoadAuditSettings(_rules.GetSettings()),
             Previous = previous,
             ResolvedSincePrevious = resolved,
+            EnvironmentJson = _scans.GetEnvironmentJson(scanId),
+            Checkpoints = EnvironmentData?.ListScanCheckpoints(scanId) ?? new(),
         };
     }
 

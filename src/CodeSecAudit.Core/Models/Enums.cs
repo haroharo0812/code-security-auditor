@@ -48,6 +48,12 @@ public enum DetectorKind
 
     /// <summary>依存パッケージの既知の脆弱性・非推奨。Pattern には vulnerable / deprecated を書く。</summary>
     Dependency,
+
+    /// <summary>
+    /// 稼働環境（OS・DB・.NET ランタイム）の検査。Pattern には eol（サポート終了）/ patch（最新パッチ未適用）/
+    /// cve（既知の CVE）/ checkpoint（OS・DB の確認ポイント）のどれかを書く。
+    /// </summary>
+    Environment,
 }
 
 /// <summary>指摘の扱い。</summary>
@@ -72,6 +78,7 @@ public enum FindingSource
     Build,
     Binary,
     Dependency,
+    Environment,
 }
 
 /// <summary>検証全体の判定。</summary>
@@ -113,6 +120,18 @@ public enum TrendSourceKind
 
     /// <summary>NuGet の既知の脆弱性フィード（依存パッケージの検査に使うデータ）。</summary>
     NuGetVulnerabilities,
+
+    /// <summary>製品のサポート期限（endoflife.date。OS・RDBMS・.NET）。</summary>
+    ProductLifecycle,
+
+    /// <summary>CVE（NVD。稼働環境の製品ごとに差分で取り込む）。</summary>
+    NvdCve,
+
+    /// <summary>C# の言語仕様の版（dotnet/csharplang）。</summary>
+    CSharpLanguage,
+
+    /// <summary>.NET で廃止（Obsolete）になった API の一覧（SYSLIB）。</summary>
+    DotNetObsoletions,
 }
 
 /// <summary>トレンドから作った「ルールの見直し案」の種類。</summary>
@@ -132,6 +151,37 @@ public enum ProposalKind
 
     /// <summary>OWASP / CWE の分類名を最新に合わせる。</summary>
     UpdateClassification,
+
+    /// <summary>言語・SQL 方言の新しい版が出た。解析器とルールの確認を促す（反映＝確認した記録）。</summary>
+    ReviewLanguageSupport,
+
+    /// <summary>ルールの検出パターンを公式の一覧に合わせて広げる（廃止 API の追加など）。</summary>
+    UpdateRulePattern,
+}
+
+/// <summary>稼働環境の製品の分類。</summary>
+public enum ProductCategory
+{
+    ClientOs,
+    ServerOs,
+    Database,
+    Runtime,
+}
+
+/// <summary>OS・DB の確認ポイントの結果。</summary>
+public enum CheckpointStatus
+{
+    /// <summary>まだ確かめていない。</summary>
+    Unchecked = 0,
+
+    /// <summary>確かめて問題なかった。</summary>
+    Ok = 1,
+
+    /// <summary>確かめた結果、対応が必要。</summary>
+    NeedsAction = 2,
+
+    /// <summary>この環境には当てはまらない（理由を残す）。</summary>
+    NotApplicable = 3,
 }
 
 /// <summary>見直し案の状態。</summary>

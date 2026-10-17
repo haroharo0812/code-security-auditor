@@ -53,6 +53,9 @@ public sealed class TrendService
 
     public DateTime Today { get; set; } = DateTime.Today;
 
+    /// <summary>稼働環境のデータ（サポート期限・CVE・KEV）の取り込み先。AppServices が設定する。</summary>
+    public EnvironmentService? Platform { get; init; }
+
     public async Task<TrendUpdateResult> FetchAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
     {
         var result = new TrendUpdateResult { FetchedAt = DateTime.Now };
@@ -67,7 +70,7 @@ public sealed class TrendService
                 var fetch = new TrendFetchResult { Source = source };
                 try
                 {
-                    await FetchSourceAsync(fetcher, source, fetch, settings, cancellationToken).ConfigureAwait(false);
+                    await FetchSourceAsync(fetcher, source, fetch, settings, progress, cancellationToken).ConfigureAwait(false);
                     fetch.Succeeded = true;
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -94,7 +97,8 @@ public sealed class TrendService
         }
 
         // すべての取得元の最新の傾向（今回失敗したものは前回の値）から見直し案を作り直す
-        var proposals = TrendAnalyzer.CreateProposals(_rules.ListRules(), _trends.ListSignals(), LoadFrameworks(settings), LoadCriteria(settings));
+        var proposals = TrendAnalyzer.CreateProposals(_rules.ListRules(), _trends.ListSignals(), LoadFrameworks(settings), LoadCriteria(settings),
+            _rules.GetSettings());
         _trends.ReplacePendingProposals(proposals);
         result.Proposals.AddRange(_trends.ListProposals(pendingOnly: true));
         progress?.Report($"見直し案: {result.Proposals.Count} 件");
@@ -102,9 +106,11 @@ public sealed class TrendService
     }
 
     private async Task FetchSourceAsync(IWebFetcher fetcher, TrendSource source, TrendFetchResult fetch,
-        IReadOnlyDictionary<string, string> settings, CancellationToken cancellationToken)
+        IReadOnlyDictionary<string, string> settings, IProgress<string>? progressForLong, CancellationToken cancellationToken)
     {
-        var body = await fetcher.GetStringAsync(source.Url, cancellationToken).ConfigureAwait(false);
+        // サポート期限と CVE は製品ごとに別の URL を取りに行くので、取得元の URL そのものは取らない
+        var perProduct = source.Kind is TrendSourceKind.ProductLifecycle or TrendSourceKind.NvdCve;
+        var body = perProduct ? string.Empty : await fetcher.GetStringAsync(source.Url, cancellationToken).ConfigureAwait(false);
         var hash = HttpWebFetcher.ComputeHash(body);
         fetch.Changed = !string.Equals(hash, source.LastHash, StringComparison.Ordinal);
         source.LastHash = hash;
@@ -149,6 +155,8 @@ public sealed class TrendService
                     Detail = $"全 {kev.TotalCount} 件、{kev.WindowStart:yyyy-MM-dd} 以降の追加 {kev.RecentCount} 件（CWE 記載なし {kev.RecentWithoutCwe} 件）",
                     Url = source.HomeUrl,
                 });
+                // CVE の「実際に悪用された」印に使うため、KEV の CVE を丸ごと保存する
+                Platform?.Repository.ReplaceKev(LanguageParsers.ParseKevEntries(body));
                 var top = string.Join("、", kev.RecentCwes.Take(5).Select(c => $"{c.Cwe}={c.Count}"));
                 fetch.Summary = $"KEV {kev.CatalogVersion}: 全 {kev.TotalCount} 件・直近 {window} 日の追加 {kev.RecentCount} 件。多い順 {top} {changedText}";
                 break;
@@ -303,6 +311,119 @@ public sealed class TrendService
                 break;
             }
 
+            case TrendSourceKind.ProductLifecycle:
+            {
+                if (Platform is null)
+                {
+                    throw new InvalidOperationException("稼働環境のデータの取り込み先がありません。");
+                }
+
+                var lines = await Platform.Data.RefreshLifecycleAsync(fetcher, null, cancellationToken).ConfigureAwait(false);
+                foreach (var product in Platform.Repository.ListProducts().Where(p => p.LifecycleSlug.Length > 0))
+                {
+                    var cycles = Platform.Repository.ListLifecycle(product.Code);
+                    var newest = cycles.Where(c => c.ReleaseDate is not null).OrderByDescending(c => c.ReleaseDate).FirstOrDefault();
+                    if (newest is null)
+                    {
+                        continue;
+                    }
+
+                    fetch.Signals.Add(new TrendSignal
+                    {
+                        SourceCode = source.Code,
+                        Key = product.Code,
+                        Title = $"{product.Name} の最新の版 {newest.Cycle}" + (newest.Latest.Length > 0 ? $"（最新 {newest.Latest}）" : string.Empty),
+                        Value = cycles.Count,
+                        Detail = newest.Latest.Length > 0 ? $"{newest.Cycle}|{newest.Latest}" : newest.Cycle,
+                        Url = "https://endoflife.date/" + product.LifecycleSlug,
+                    });
+                }
+
+                var failed = lines.Count(l => l.StartsWith('×'));
+                fetch.Summary = $"{lines.Count - failed} 製品のサポート期限を保存しました" + (failed > 0 ? $"（失敗 {failed} 件: {string.Join(" / ", lines.Where(l => l.StartsWith('×')).Take(3))}）" : string.Empty);
+                if (failed == lines.Count && lines.Count > 0)
+                {
+                    throw new HttpRequestException(fetch.Summary);
+                }
+
+                break;
+            }
+
+            case TrendSourceKind.NvdCve:
+            {
+                if (Platform is null)
+                {
+                    throw new InvalidOperationException("稼働環境のデータの取り込み先がありません。");
+                }
+
+                var lines = await Platform.Data.RefreshCvesAsync(fetcher, progressForLong, cancellationToken).ConfigureAwait(false);
+                var states = Platform.Repository.ListCveFetchStates();
+                foreach (var state in states)
+                {
+                    fetch.Signals.Add(new TrendSignal
+                    {
+                        SourceCode = source.Code,
+                        Key = state.ProductCode,
+                        Title = state.Status,
+                        Value = state.Count,
+                        Detail = state.LastFetchedAt?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? string.Empty,
+                        Url = source.HomeUrl,
+                    });
+                }
+
+                fetch.Summary = lines.Count == 0
+                    ? "CVE を取り込む製品がありません（⑦ 稼働環境で製品を登録すると、その製品の CVE を取り込みます）"
+                    : string.Join(" / ", lines.Select(l => l.StartsWith("✓ ", StringComparison.Ordinal) ? l[2..] : l));
+                if (lines.Count > 0 && lines.All(l => l.StartsWith('×')))
+                {
+                    throw new HttpRequestException(fetch.Summary);
+                }
+
+                break;
+            }
+
+            case TrendSourceKind.CSharpLanguage:
+            {
+                var versions = LanguageParsers.ParseCSharpVersions(body);
+                if (versions.Count == 0)
+                {
+                    throw new FormatException("C# の版の一覧を読み取れませんでした（書式が変わった可能性があります）。");
+                }
+
+                fetch.Signals.AddRange(versions.Take(30).Select((v, i) => new TrendSignal
+                {
+                    SourceCode = source.Code,
+                    Key = "C# " + v.Version,
+                    Title = v.Note,
+                    Value = v.Features.Count,
+                    Rank = i + 1,
+                    Detail = string.Join("、", v.Features.Take(30)),
+                    Url = source.HomeUrl,
+                }));
+                fetch.Summary = $"C# の最新は {versions[0].Version}（機能 {versions[0].Features.Count} 件）。同梱の解析器は C# {LanguageCatalog.Languages[0].ReviewedVersion} まで確認済み {changedText}";
+                break;
+            }
+
+            case TrendSourceKind.DotNetObsoletions:
+            {
+                var items = LanguageParsers.ParseObsoletions(body);
+                if (items.Count == 0)
+                {
+                    throw new FormatException("廃止 API の表を読み取れませんでした（書式が変わった可能性があります）。");
+                }
+
+                fetch.Signals.AddRange(items.Select(o => new TrendSignal
+                {
+                    SourceCode = source.Code,
+                    Key = o.Id,
+                    Title = o.Title,
+                    Value = LanguageParsers.IsSecurityRelevant(o.Title) ? 1 : 0,
+                    Url = $"https://learn.microsoft.com/dotnet/fundamentals/syslib-diagnostics/{o.Id.ToLowerInvariant()}",
+                }));
+                fetch.Summary = $".NET の廃止 API {items.Count} 件（うちセキュリティ関連 {items.Count(o => LanguageParsers.IsSecurityRelevant(o.Title))} 件、{items[0].Id}〜{items[^1].Id}）{changedText}";
+                break;
+            }
+
             default:
                 throw new InvalidOperationException($"未対応の取得元の種類です: {source.Kind}");
         }
@@ -362,6 +483,27 @@ public sealed class TrendService
                     Origin = "trend",
                     Enabled = true,
                 }, "add", reason, changedBy);
+                break;
+            }
+
+            case ProposalKind.ReviewLanguageSupport:
+            {
+                // 「この版まで確認した」記録。次からは同じ案を出さない
+                var parts = proposal.Payload.Split('|');
+                if (parts.Length == 2)
+                {
+                    database.SaveSetting(LanguageCatalog.SettingKey(parts[0]), parts[1], $"{parts[0]} の確認済みの版（{changedBy} が {DateTime.Now:yyyy-MM-dd} に確認）");
+                }
+
+                break;
+            }
+
+            case ProposalKind.UpdateRulePattern:
+            {
+                var rule = database.GetRule(proposal.RuleId) ?? throw new InvalidOperationException($"ルール {proposal.RuleId} がありません。");
+                _ = RuleEngine.CreateRegex(proposal.Payload);
+                rule.Pattern = proposal.Payload;
+                database.SaveRule(rule, "pattern", reason, changedBy);
                 break;
             }
 

@@ -90,6 +90,7 @@ internal sealed class MainForm : Form
 
         var tools = new ToolStripMenuItem("ツール(&T)");
         tools.DropDownItems.Add("最新のトレンドを取り込む(&U)　①", null, (_, _) => ShowTab(AppTab.Trends));
+        tools.DropDownItems.Add("稼働環境（OS・DB）と確認ポイント(&E)　⑦", null, (_, _) => ShowTab(AppTab.Environment));
         tools.DropDownItems.Add("同梱のルールを初期状態に戻す(&R)…", null, (_, _) => RestoreRules());
         tools.DropDownItems.Add(new ToolStripSeparator());
         tools.DropDownItems.Add("接続の確認(&C)", null, (_, _) => CheckConnection());
@@ -159,6 +160,7 @@ internal sealed class MainForm : Form
         AddTab("④ 検証結果", new ResultView(_services, _state));
         AddTab("⑤ レポート・AI 修正指示", new ReportView(_services, _state));
         AddTab("⑥ 履歴と例外", new HistoryView(_services, _state));
+        AddTab("⑦ 稼働環境（OS・DB）", new EnvironmentView(_services, _state));
     }
 
     private void AddTab(string title, ViewBase view)
@@ -249,14 +251,18 @@ internal sealed class MainForm : Form
             + "⑤ レポート・AI 修正指示" + Environment.NewLine
             + "　確認結果レポート・担保報告書（HTML）と、AI にそのまま渡せる修正指示（Markdown）を書き出します。" + Environment.NewLine + Environment.NewLine
             + "⑥ 履歴と例外" + Environment.NewLine
-            + "　過去の検証の比較と、登録した例外の一覧・取り消し。",
+            + "　過去の検証の比較と、登録した例外の一覧・取り消し。" + Environment.NewLine + Environment.NewLine
+            + "⑦ 稼働環境（OS・DB）" + Environment.NewLine
+            + "　動かす OS・RDBMS・.NET ランタイムの版とバージョンを登録すると、サポート期限・最新パッチ・CVE（NVD / CISA KEV）を照合します。"
+            + "OS・DB ごとの確認ポイントの結果もここで記録します。",
             "使い方", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
     private void ShowCommandUsage() =>
         MessageBox.Show(this,
             "ビルドの後工程や CI から、画面を開かずに検証できます。" + Environment.NewLine + Environment.NewLine
             + "CodeSecAudit.App.exe --scan <フォルダー> --out <レポートの出力先>" + Environment.NewLine
-            + "　[--name 名前] [--no-build] [--bin 成果物フォルダー] [--offline] [--exclude-tests] [--exclude samples;docs]" + Environment.NewLine + Environment.NewLine
+            + "　[--name 名前] [--no-build] [--bin 成果物フォルダー] [--offline] [--exclude-tests] [--exclude samples;docs]" + Environment.NewLine
+            + "　[--env \"postgresql:16:16.4;windows-server:2022:10.0.20348.2700\"]（製品:版:バージョン。省略時は ⑦ で登録した稼働環境）" + Environment.NewLine + Environment.NewLine
             + "CodeSecAudit.App.exe --update-trends [--apply-all]" + Environment.NewLine + Environment.NewLine
             + "終了コード: 0=合格 / 1=条件付き合格 / 2=判定保留 / 3=不合格 / 9=実行できなかった" + Environment.NewLine
             + "PowerShell では「& .\\CodeSecAudit.App.exe --scan … | Out-Default」で終わるまで待ちます。",

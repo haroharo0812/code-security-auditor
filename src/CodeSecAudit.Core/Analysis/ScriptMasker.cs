@@ -158,6 +158,76 @@ public static class ScriptMasker
         return new string(buffer);
     }
 
+    /// <summary>
+    /// # で始まるコメント（pg_hba.conf / postgresql.conf / my.cnf / sqlnet.ora / YAML / Dockerfile）を空白にする。
+    /// semicolon が true なら行頭の ; もコメント（my.ini などの INI 形式）。引用符の中の # はそのまま。
+    /// </summary>
+    public static string MaskHashComments(string source, bool semicolon)
+    {
+        source ??= string.Empty;
+        var buffer = source.ToCharArray();
+        var atLineStart = true;
+        char quote = '\0';
+        for (var i = 0; i < source.Length; i++)
+        {
+            var c = source[i];
+            if (c == '\n')
+            {
+                atLineStart = true;
+                quote = '\0';
+                continue;
+            }
+
+            if (quote != '\0')
+            {
+                if (c == quote)
+                {
+                    quote = '\0';
+                }
+
+                continue;
+            }
+
+            if (c is '"' or '\'')
+            {
+                quote = c;
+                atLineStart = false;
+                continue;
+            }
+
+            if (c == '#' || (semicolon && atLineStart && c == ';'))
+            {
+                while (i < source.Length && source[i] != '\n')
+                {
+                    Blank(buffer, source, i++);
+                }
+
+                i--;
+                continue;
+            }
+
+            if (c is not (' ' or '\t' or '\r'))
+            {
+                atLineStart = false;
+            }
+        }
+
+        return new string(buffer);
+    }
+
+    /// <summary>ファイル名から、設定ファイルのコメントの書き方を選んで空白にする。</summary>
+    public static string MaskConfigByName(string fileName, string source)
+    {
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+        return extension switch
+        {
+            ".conf" or ".ora" or ".yml" or ".yaml" or ".env" => MaskHashComments(source, semicolon: false),
+            ".cnf" or ".ini" => MaskHashComments(source, semicolon: true),
+            "" => MaskHashComments(source, semicolon: false),
+            _ => MaskConfig(source),
+        };
+    }
+
     private static void Blank(char[] buffer, string source, int index)
     {
         if (index < source.Length && source[index] is not ('\r' or '\n'))

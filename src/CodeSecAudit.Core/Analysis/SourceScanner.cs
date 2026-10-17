@@ -9,7 +9,16 @@ public sealed class ScanOptions
     public static readonly string[] DefaultExtensions =
     {
         ".cs", ".config", ".json", ".xml", ".settings", ".sql", ".csproj", ".props", ".targets", ".pubxml",
+
+        // DB サーバー・OS・コンテナーの設定（pg_hba.conf / postgresql.conf / my.cnf / my.ini / sqlnet.ora / mssql.conf / docker-compose.yml）
+        ".conf", ".cnf", ".ini", ".ora", ".yml", ".yaml",
+
+        // Windows のアプリケーションマニフェスト（requestedExecutionLevel）、コンテナー用の環境変数ファイル
+        ".manifest", ".env",
     };
+
+    /// <summary>拡張子の無い設定ファイルのうち、読むもの（コンテナーの定義）。</summary>
+    public static readonly string[] ExtensionlessFileNames = { "Dockerfile", "Containerfile" };
 
     public static readonly string[] DefaultExcludeDirectories =
     {
@@ -83,7 +92,8 @@ public static class SourceScanner
 
             foreach (var path in entries)
             {
-                if (!extensions.Contains(Path.GetExtension(path)))
+                if (!extensions.Contains(Path.GetExtension(path))
+                    && !ScanOptions.ExtensionlessFileNames.Contains(Path.GetFileName(path), StringComparer.OrdinalIgnoreCase))
                 {
                     continue;
                 }
@@ -138,6 +148,8 @@ public static class SourceScanner
             ".sql" => SourceKind.Sql,
             ".csproj" or ".props" or ".targets" => SourceKind.Project,
             ".config" or ".json" or ".xml" or ".settings" or ".pubxml" => SourceKind.Config,
+            ".conf" or ".cnf" or ".ini" or ".ora" or ".yml" or ".yaml" or ".manifest" or ".env" => SourceKind.Config,
+            _ when ScanOptions.ExtensionlessFileNames.Contains(name, StringComparer.OrdinalIgnoreCase) => SourceKind.Config,
             _ when name.Equals("Directory.Build.props", StringComparison.OrdinalIgnoreCase) => SourceKind.Project,
             _ => SourceKind.Other,
         };

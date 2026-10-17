@@ -98,6 +98,18 @@ try {
         $safe = ($name -replace '[\\/:*?"<>|]', '_')
         Save-Window $process.MainWindowHandle (Join-Path $OutputDirectory ("{0:D2}_{1}.png" -f ($i + 1), $safe))
     }
+
+    # ① の下段の「対応言語と仕様の版」タブも撮る
+    $tabs.Item(0).GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Start-Sleep -Milliseconds $WaitMilliseconds
+    $nameCondition = New-Object System.Windows.Automation.PropertyCondition(
+        [System.Windows.Automation.AutomationElement]::NameProperty, '対応言語と仕様の版')
+    $languageTab = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $nameCondition)
+    if ($null -ne $languageTab) {
+        $languageTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        Start-Sleep -Milliseconds $WaitMilliseconds
+        Save-Window $process.MainWindowHandle (Join-Path $OutputDirectory ("{0:D2}_① 対応言語と仕様の版.png" -f ($tabs.Count + 1)))
+    }
 }
 finally {
     if (-not $process.HasExited) {

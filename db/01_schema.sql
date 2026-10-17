@@ -297,5 +297,155 @@ CREATE TABLE dbo.t_report
 );
 GO
 
+/* ---------- 稼働環境（OS・DB・.NET）と CVE ---------- */
+
+/* 稼働環境に出てくる製品（サポート期限は endoflife.date、CVE は NVD の CPE で引く） */
+IF OBJECT_ID(N'dbo.m_platform_product') IS NULL
+CREATE TABLE dbo.m_platform_product
+(
+    code             NVARCHAR(50)   NOT NULL CONSTRAINT PK_m_platform_product PRIMARY KEY,
+    name             NVARCHAR(200)  NOT NULL,
+    category         NVARCHAR(20)   NOT NULL,
+    lifecycle_slug   NVARCHAR(100)  NOT NULL CONSTRAINT DF_m_platform_product_lifecycle_slug DEFAULT (N''),
+    cpe_match        NVARCHAR(1000) NOT NULL CONSTRAINT DF_m_platform_product_cpe_match DEFAULT (N''),
+    cve_window_days  INT            NOT NULL CONSTRAINT DF_m_platform_product_cve_window_days DEFAULT (0),
+    cve_enabled      BIT            NOT NULL CONSTRAINT DF_m_platform_product_cve_enabled DEFAULT (0),
+    checkpoint_scope NVARCHAR(50)   NOT NULL CONSTRAINT DF_m_platform_product_checkpoint_scope DEFAULT (N''),
+    sort_order       INT            NOT NULL CONSTRAINT DF_m_platform_product_sort_order DEFAULT (0)
+);
+GO
+
+/* サポート期限（取り込みのたびに製品ごとに入れ替え） */
+IF OBJECT_ID(N'dbo.t_lifecycle') IS NULL
+CREATE TABLE dbo.t_lifecycle
+(
+    product_code     NVARCHAR(50)  NOT NULL,
+    cycle            NVARCHAR(50)  NOT NULL,
+    release_date     DATE          NULL,
+    eol_date         DATE          NULL,
+    eol_reached      BIT           NOT NULL CONSTRAINT DF_t_lifecycle_eol_reached DEFAULT (0),
+    extended_eol     DATE          NULL,
+    latest           NVARCHAR(100) NOT NULL CONSTRAINT DF_t_lifecycle_latest DEFAULT (N''),
+    latest_gdr       NVARCHAR(100) NOT NULL CONSTRAINT DF_t_lifecycle_latest_gdr DEFAULT (N''),
+    lts              BIT           NOT NULL CONSTRAINT DF_t_lifecycle_lts DEFAULT (0),
+    fetched_at       DATETIME2(0)  NOT NULL,
+    CONSTRAINT PK_t_lifecycle PRIMARY KEY (product_code, cycle)
+);
+GO
+
+/* CVE（NVD から製品ごとに差分で取り込む） */
+IF OBJECT_ID(N'dbo.t_cve') IS NULL
+CREATE TABLE dbo.t_cve
+(
+    product_code  NVARCHAR(50)   NOT NULL,
+    cve_id        NVARCHAR(30)   NOT NULL,
+    published     DATETIME2(0)   NOT NULL,
+    last_modified DATETIME2(0)   NOT NULL,
+    score         FLOAT          NOT NULL CONSTRAINT DF_t_cve_score DEFAULT (0),
+    severity      TINYINT        NOT NULL,
+    cwes          NVARCHAR(400)  NOT NULL CONSTRAINT DF_t_cve_cwes DEFAULT (N''),
+    summary       NVARCHAR(MAX)  NOT NULL CONSTRAINT DF_t_cve_summary DEFAULT (N''),
+    ranges        NVARCHAR(MAX)  NOT NULL CONSTRAINT DF_t_cve_ranges DEFAULT (N''),
+    CONSTRAINT PK_t_cve PRIMARY KEY (product_code, cve_id)
+);
+GO
+
+/* CVE の取り込み状況（製品ごとに、どこまで取り込んだか） */
+IF OBJECT_ID(N'dbo.t_cve_fetch_state') IS NULL
+CREATE TABLE dbo.t_cve_fetch_state
+(
+    product_code     NVARCHAR(50)   NOT NULL CONSTRAINT PK_t_cve_fetch_state PRIMARY KEY,
+    full_fetched_at  DATETIME2(0)   NULL,
+    last_fetched_at  DATETIME2(0)   NULL,
+    last_status      NVARCHAR(1000) NOT NULL CONSTRAINT DF_t_cve_fetch_state_last_status DEFAULT (N''),
+    cve_count        INT            NOT NULL CONSTRAINT DF_t_cve_fetch_state_cve_count DEFAULT (0)
+);
+GO
+
+/* CISA KEV に載っている CVE（CVE と突き合わせて「実際に悪用された」を示す） */
+IF OBJECT_ID(N'dbo.t_kev') IS NULL
+CREATE TABLE dbo.t_kev
+(
+    cve_id          NVARCHAR(30)  NOT NULL CONSTRAINT PK_t_kev PRIMARY KEY,
+    vendor_project  NVARCHAR(200) NOT NULL CONSTRAINT DF_t_kev_vendor DEFAULT (N''),
+    product         NVARCHAR(200) NOT NULL CONSTRAINT DF_t_kev_product DEFAULT (N''),
+    date_added      DATE          NULL,
+    ransomware      BIT           NOT NULL CONSTRAINT DF_t_kev_ransomware DEFAULT (0)
+);
+GO
+
+/* 検証対象ごとの稼働環境（OS・DB・.NET のサイクルとバージョン） */
+IF OBJECT_ID(N'dbo.t_env_profile') IS NULL
+CREATE TABLE dbo.t_env_profile
+(
+    target_name NVARCHAR(200)  NOT NULL CONSTRAINT PK_t_env_profile PRIMARY KEY,
+    items_json  NVARCHAR(MAX)  NOT NULL,
+    updated_at  DATETIME2(0)   NOT NULL CONSTRAINT DF_t_env_profile_updated_at DEFAULT (SYSDATETIME()),
+    updated_by  NVARCHAR(200)  NOT NULL CONSTRAINT DF_t_env_profile_updated_by DEFAULT (N'')
+);
+GO
+
+/* OS・DB の確認ポイント（手作業で確かめる項目） */
+IF OBJECT_ID(N'dbo.m_checkpoint') IS NULL
+CREATE TABLE dbo.m_checkpoint
+(
+    code          NVARCHAR(50)   NOT NULL CONSTRAINT PK_m_checkpoint PRIMARY KEY,
+    scope         NVARCHAR(50)   NOT NULL,
+    title         NVARCHAR(300)  NOT NULL,
+    description   NVARCHAR(MAX)  NOT NULL CONSTRAINT DF_m_checkpoint_description DEFAULT (N''),
+    how_to_check  NVARCHAR(MAX)  NOT NULL CONSTRAINT DF_m_checkpoint_how DEFAULT (N''),
+    expected      NVARCHAR(1000) NOT NULL CONSTRAINT DF_m_checkpoint_expected DEFAULT (N''),
+    reference_url NVARCHAR(1000) NOT NULL CONSTRAINT DF_m_checkpoint_url DEFAULT (N''),
+    severity      TINYINT        NOT NULL,
+    sort_order    INT            NOT NULL CONSTRAINT DF_m_checkpoint_sort DEFAULT (0),
+    enabled       BIT            NOT NULL CONSTRAINT DF_m_checkpoint_enabled DEFAULT (1)
+);
+GO
+
+/* 確認ポイントの結果（対象ごとの最新） */
+IF OBJECT_ID(N'dbo.t_checkpoint_result') IS NULL
+CREATE TABLE dbo.t_checkpoint_result
+(
+    target_name     NVARCHAR(200)  NOT NULL,
+    checkpoint_code NVARCHAR(50)   NOT NULL,
+    status          TINYINT        NOT NULL,
+    note            NVARCHAR(1000) NOT NULL CONSTRAINT DF_t_checkpoint_result_note DEFAULT (N''),
+    checked_by      NVARCHAR(200)  NOT NULL CONSTRAINT DF_t_checkpoint_result_by DEFAULT (N''),
+    checked_at      DATETIME2(0)   NULL,
+    CONSTRAINT PK_t_checkpoint_result PRIMARY KEY (target_name, checkpoint_code)
+);
+GO
+
+/* 検証した時点の確認ポイントの結果（担保報告書の根拠として、検証ごとに写しを残す） */
+IF OBJECT_ID(N'dbo.t_scan_checkpoint') IS NULL
+CREATE TABLE dbo.t_scan_checkpoint
+(
+    scan_id         INT            NOT NULL CONSTRAINT FK_t_scan_checkpoint_scan REFERENCES dbo.t_scan (scan_id) ON DELETE CASCADE,
+    checkpoint_code NVARCHAR(50)   NOT NULL,
+    scope           NVARCHAR(50)   NOT NULL,
+    title           NVARCHAR(300)  NOT NULL,
+    severity        TINYINT        NOT NULL CONSTRAINT DF_t_scan_checkpoint_severity DEFAULT (2),
+    status          TINYINT        NOT NULL,
+    note            NVARCHAR(1000) NOT NULL CONSTRAINT DF_t_scan_checkpoint_note DEFAULT (N''),
+    checked_by      NVARCHAR(200)  NOT NULL CONSTRAINT DF_t_scan_checkpoint_by DEFAULT (N''),
+    checked_at      DATETIME2(0)   NULL,
+    CONSTRAINT PK_t_scan_checkpoint PRIMARY KEY (scan_id, checkpoint_code)
+);
+GO
+
+/* 既存のデータベースへの列の追加（稼働環境の段階） */
+IF COL_LENGTH(N'dbo.t_scan', N'environment_check') IS NULL
+    ALTER TABLE dbo.t_scan ADD environment_check TINYINT NOT NULL CONSTRAINT DF_t_scan_environment_check DEFAULT (3);
+GO
+IF COL_LENGTH(N'dbo.t_scan', N'environment_summary') IS NULL
+    ALTER TABLE dbo.t_scan ADD environment_summary NVARCHAR(MAX) NOT NULL CONSTRAINT DF_t_scan_environment_summary DEFAULT (N'');
+GO
+IF COL_LENGTH(N'dbo.t_scan', N'environment_json') IS NULL
+    ALTER TABLE dbo.t_scan ADD environment_json NVARCHAR(MAX) NOT NULL CONSTRAINT DF_t_scan_environment_json DEFAULT (N'');
+GO
+IF COL_LENGTH(N'dbo.t_lifecycle', N'latest_gdr') IS NULL
+    ALTER TABLE dbo.t_lifecycle ADD latest_gdr NVARCHAR(100) NOT NULL CONSTRAINT DF_t_lifecycle_latest_gdr DEFAULT (N'');
+GO
+
 PRINT N'CodeSecAuditDb のテーブルを確認・作成しました。';
 GO

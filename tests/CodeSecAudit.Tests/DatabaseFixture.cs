@@ -42,6 +42,9 @@ public sealed class DatabaseFixture : IDisposable
         Fetcher = FakeWebFetcher.WithTrendData();
         Services = new AppServices(new AppConfig { ConnectionString = ConnectionString, SourceDescription = "テスト" }, () => Fetcher);
         Services.Setup.EnsureSeeded("テスト");
+
+        // NVD の間隔待ち・やり直し待ちはテストでは待たない
+        Services.Environment.Data.Delay = (_, _) => Task.CompletedTask;
     }
 
     public string ConnectionString { get; }

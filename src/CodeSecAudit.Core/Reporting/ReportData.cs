@@ -23,6 +23,36 @@ public sealed class ReportData
     /// <summary>前回あって今回なくなった指摘の件数（＝解消した件数）。</summary>
     public int ResolvedSincePrevious { get; init; }
 
+    /// <summary>検証時点の稼働環境（JSON：登録内容と製品ごとの照合結果）。</summary>
+    public string EnvironmentJson { get; init; } = string.Empty;
+
+    /// <summary>検証時点の確認ポイントの結果。</summary>
+    public List<(string Code, string Scope, string Title, Severity Severity, CheckpointStatus Status, string Note, string CheckedBy, DateTime? CheckedAt)> Checkpoints { get; init; } = new();
+
+    /// <summary>検証時点の稼働環境の、製品ごとの照合結果。</summary>
+    public List<Platform.EnvironmentItemResult> EnvironmentItems
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(EnvironmentJson))
+            {
+                return new List<Platform.EnvironmentItemResult>();
+            }
+
+            try
+            {
+                using var document = System.Text.Json.JsonDocument.Parse(EnvironmentJson);
+                return document.RootElement.TryGetProperty("Items", out var items)
+                    ? System.Text.Json.JsonSerializer.Deserialize<List<Platform.EnvironmentItemResult>>(items.GetRawText()) ?? new()
+                    : new List<Platform.EnvironmentItemResult>();
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                return new List<Platform.EnvironmentItemResult>();
+            }
+        }
+    }
+
     public IEnumerable<Finding> OpenFindings => Findings.Where(f => f.Status == FindingStatus.Open);
     public IEnumerable<Finding> ExceptionFindings => Findings.Where(f => f.Status != FindingStatus.Open);
 
@@ -39,5 +69,6 @@ public sealed class ReportData
         "規則に当たらない書き方の問題は検出できません（見逃しはゼロではありません）。逆に、規則に当たっても安全な書き方は誤検知になることがあり、その扱いは例外一覧に理由付きで記録しています。",
         "依存パッケージの検査は、取り込んだ時点の NuGet 脆弱性フィードに基づきます。その後に公開された脆弱性は含みません。定期的な再検証が必要です。",
         "担保の対象は、成果物一覧に SHA-256 を記載したファイルだけです。ハッシュが一致しないファイルは、この検証の対象ではありません。",
+        "稼働環境（OS・DB・.NET）の CVE の照合は、登録されたバージョンと NVD の影響範囲（CPE）に基づきます。NVD の分析が済んでいない CVE（影響範囲が未登録のもの）は照合できず、ベンダー独自の修正版（バックポート）も区別できません。確認ポイントは人が確かめた結果をそのまま記録しています。",
     };
 }

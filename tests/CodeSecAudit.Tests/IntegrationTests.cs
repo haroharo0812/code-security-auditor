@@ -205,6 +205,77 @@ public class IntegrationTests
     }
 
     [Fact]
+    public async Task 稼働環境を登録するとCVEを取り込んで照合し確認ポイントとともにレポートに載る()
+    {
+        const string target = "Env-Test";
+        var profile = new EnvironmentProfile { TargetName = target, UpdatedBy = "tester" };
+        profile.Items.Add(new EnvironmentItem { ProductCode = "windows-server", Cycle = "2022", Version = "10.0.20348" });
+        profile.Items.Add(new EnvironmentItem { ProductCode = "postgresql", Version = "17.4" });
+        Services.Environment.SaveProfile(profile);
+        Services.Environment.EnableCveFor(profile);
+
+        // Windows Server の CVE は取り込まない（このテストでは PostgreSQL だけ）
+        Services.EnvironmentData.SetCveEnabled("windows-server", false);
+        var output = Path.Combine(Path.GetTempPath(), "csa-env-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var fetch = await Services.TrendUpdate.FetchAsync();
+            Assert.Equal(BuiltInCatalog.TrendSources.Count, fetch.SucceededCount);
+            Assert.Equal(7, Services.EnvironmentData.CountKev());
+            var cves = Services.EnvironmentData.ListCves("postgresql");
+            Assert.Equal(3, cves.Count);
+            Assert.True(cves.Single(c => c.CveId == "CVE-2026-0002").InKev);
+            Assert.Contains(Services.EnvironmentData.ListLifecycle("mssqlserver"), c => c.Cycle == "16.0" && c.Latest == "16.0.4305.5");
+
+            // 言語仕様: C# 15.0 が出ているので見直し案が出る。反映すると確認済みの版が上がる
+            var language = fetch.Proposals.Single(p => p.Kind == ProposalKind.ReviewLanguageSupport && p.Payload == "csharp|15.0");
+            Assert.Equal(1, Services.TrendUpdate.Apply(new[] { language.ProposalId }, "tester"));
+            Assert.Equal("15.0", Services.Rules.GetSettings()[LanguageCatalog.SettingKey("csharp")]);
+
+            var windowsCheckpoint = Services.EnvironmentData.ListCheckpoints().First(c => c.Scope == "windows");
+            Services.Environment.SaveCheckpointResult(target, windowsCheckpoint.Code, CheckpointStatus.NeedsAction, "テストで要対応", "tester");
+
+            var outcome = await Services.Audit.RunAsync(new AuditRequest
+            {
+                TargetPath = Sample("SecureWinFormsApp"),
+                TargetName = target,
+                RunBuild = false,
+                CheckPackageExistence = false,
+            });
+
+            var cve = outcome.Findings.Single(f => f.RuleId == "CSA-ENV-003");
+            Assert.Equal(Severity.Critical, cve.Severity);
+            Assert.Equal(FindingSource.Environment, cve.Source);
+            Assert.Contains(outcome.Findings, f => f.RuleId == "CSA-ENV-002");
+            Assert.Contains(outcome.Findings, f => f.RuleId == "CSA-ENV-004" && f.Message.Contains("テストで要対応"));
+            Assert.DoesNotContain(outcome.Findings, f => f.RuleId == "CSA-ENV-001");
+
+            // Windows Server の CVE を取り込んでいないので、稼働環境の段階は「照合できなかった」になる
+            Assert.Equal(CheckState.Failed, outcome.Scan.EnvironmentCheck);
+            Assert.Contains("Windows Server の CVE を取り込んでいません", outcome.Scan.EnvironmentSummary);
+            Assert.NotEmpty(Services.EnvironmentData.ListScanCheckpoints(outcome.Scan.ScanId));
+
+            var files = Services.Reports.Export(outcome.Scan.ScanId, output, ReportService.AllKinds);
+            var html = File.ReadAllText(files.Single(f => f.Kind == ReportService.ResultHtml).Path);
+            Assert.Contains("稼働環境（OS・データベース・.NET ランタイム）", html);
+            Assert.Contains("CVE-2026-0002", html);
+            Assert.Contains(windowsCheckpoint.Title, html);
+            var ai = File.ReadAllText(files.Single(f => f.Kind == ReportService.AiInstructions).Path);
+            Assert.Contains("CSA-ENV-003", ai);
+        }
+        finally
+        {
+            Services.EnvironmentData.SetCveEnabled("postgresql", false);
+            Services.EnvironmentData.DeleteProfile(target);
+            Services.Rules.SaveSetting(LanguageCatalog.SettingKey("csharp"), LanguageCatalog.Languages[0].ReviewedVersion);
+            if (Directory.Exists(output))
+            {
+                Directory.Delete(output, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public async Task 脆弱性データが古ければ依存の検査を実施済みとみなさない()
     {
         await Services.TrendUpdate.FetchAsync();

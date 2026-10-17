@@ -15,6 +15,12 @@ internal static class TrendFixtures
     public const string NuGetBase = "https://api.nuget.org/v3-vulnerabilities/2026.10.17.05.00.00/vulnerability.base.json";
     public const string NuGetUpdate = "https://api.nuget.org/v3-vulnerabilities/2026.10.17.05.00.00/2026.10.17.11.00.00/vulnerability.update.json";
     public const string OpenSsfUrl = "https://raw.githubusercontent.com/ossf/wg-best-practices-os-developers/main/docs/Security-Focused-Guide-for-AI-Code-Assistant-Instructions.md";
+    public const string CSharpUrl = "https://raw.githubusercontent.com/dotnet/csharplang/main/Language-Version-History.md";
+    public const string ObsoletionsUrl = "https://raw.githubusercontent.com/dotnet/docs/main/docs/fundamentals/syslib-diagnostics/obsoletions-overview.md";
+    public const string LifecycleBase = "https://endoflife.date/api/v1/products/";
+
+    /// <summary>PostgreSQL の CVE を全件取り込むときの URL（PostgreSQL は期間を区切らない）。</summary>
+    public const string NvdPostgresUrl = "https://services.nvd.nist.gov/rest/json/cves/2.0?virtualMatchString=cpe%3A2.3%3Aa%3Apostgresql%3Apostgresql&resultsPerPage=2000&startIndex=0&noRejected";
 
     public static string Kev => """
         {
@@ -129,8 +135,94 @@ internal static class TrendFixtures
         ## Language-Specific Security Guidance
         """;
 
+    public static string CSharpHistory => """
+        Features Added in C# Language Versions
+        ====================
+
+        # C# 15.0 - .NET 11 and Visual Studio 2026 version 18.8
+        - [Collection expression arguments](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-15.0/collection-expression-arguments.md): allow collection expressions to pass arguments.
+        - [Unions](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-15.0/unions.md): add union types.
+        - [Labeled `break` and `continue`](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-15.0/labeled-break-continue.md): allow labeled break.
+
+        # C# 14.0 - .NET 10 and Visual Studio 2026 version 18.0
+        - [Extension methods and properties](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-14.0/extensions.md): allows extending an existing type.
+        - [`field` keyword in properties](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-14.0/field-keyword.md): backing field access.
+
+        # C# 13.0 - .NET 9 and Visual Studio 2022 version 17.12
+        - Implicit indexer access in object initializers: allows indexers in object initializers.
+
+        # C# 7.3 - Visual Studio 2017 version 15.7
+        - `System.Enum`, `System.Delegate` and `unmanaged` constraints.
+        """;
+
+    public static string Obsoletions => """
+        | Diagnostic ID | Warning or error | Description |
+        |---------------|------------------|-------------|
+        | [SYSLIB0001](syslib0001.md) | Warning | The UTF-7 encoding is insecure and should not be used. Consider using UTF-8 instead. |
+        | [SYSLIB0002](syslib0002.md) | Error | <xref:System.Security.Permissions.PrincipalPermissionAttribute> is not honored by the runtime and must not be used. |
+        | [SYSLIB0060](syslib0060.md) | Warning | Constructors on <xref:System.Security.Cryptography.Rfc2898DeriveBytes?displayProperty=nameWithType> are obsolete. Use <xref:System.Security.Cryptography.Rfc2898DeriveBytes.Pbkdf2*?displayProperty=nameWithType> instead. |
+        | [SYSLIB0066](syslib0066.md) | Warning | <xref:Microsoft.Extensions.Options.IStartupValidator> is obsolete. Implement <xref:Microsoft.Extensions.Options.IAsyncStartupValidator> for new custom startup validators. |
+        """;
+
+    /// <summary>endoflife.date v1 の応答（2026-10-17 に取得した実物から 2〜3 サイクルだけ残したもの）。</summary>
+    public static string LifecyclePostgres => """
+        { "schema_version": "1.2.0", "result": { "name": "postgresql", "releases": [
+          { "name": "18", "label": "18", "releaseDate": "2025-09-25", "isLts": false, "isEol": false, "eolFrom": "2030-11-14", "isMaintained": true, "latest": { "name": "18.6", "date": "2026-08-11" } },
+          { "name": "17", "label": "17", "releaseDate": "2024-09-26", "isLts": false, "isEol": false, "eolFrom": "2029-11-08", "isMaintained": true, "latest": { "name": "17.11", "date": "2026-08-10" } },
+          { "name": "13", "label": "13", "releaseDate": "2020-09-24", "isLts": false, "isEol": true, "eolFrom": "2025-11-13", "isMaintained": false, "latest": { "name": "13.23", "date": "2025-11-13" } }
+        ] } }
+        """;
+
+    public static string LifecycleSqlServer => """
+        { "schema_version": "1.2.0", "result": { "name": "mssqlserver", "releases": [
+          { "name": "17.0", "codename": "SQL25", "label": "2025", "releaseDate": "2025-11-18", "isLts": false, "isEol": false, "eolFrom": "2036-01-06", "isEoes": null, "eoesFrom": null, "isMaintained": true, "latest": { "name": "17.0.5015.4 CU9+GDR", "date": "2026-10-13" } },
+          { "name": "16.0", "codename": "Dallas", "label": "2022 'Dallas'", "releaseDate": "2022-11-16", "isLts": false, "isEol": false, "eolFrom": "2033-01-11", "isEoes": null, "eoesFrom": null, "isMaintained": true, "latest": { "name": "16.0.4305.5 CU27+GDR", "date": "2026-10-13" }, "custom": { "latestGdr": "16.0.1210.3", "latestGdrLink": "https://support.microsoft.com/help/5128493" } },
+          { "name": "12.0-sp3", "label": "2014 SP3", "releaseDate": "2018-10-30", "isLts": false, "isEol": true, "eolFrom": "2024-07-09", "isEoes": false, "eoesFrom": "2027-07-13", "isMaintained": false, "latest": { "name": "12.0.6449.1", "date": "2023-10-10" } }
+        ] } }
+        """;
+
+    public static string LifecycleWindowsServer => """
+        { "schema_version": "1.2.0", "result": { "name": "windows-server", "releases": [
+          { "name": "2025", "label": "2025", "releaseDate": "2024-11-01", "isLts": true, "isEol": false, "eolFrom": "2034-10-10", "isMaintained": true, "latest": { "name": "10.0.26100" } },
+          { "name": "2022", "label": "2022", "releaseDate": "2021-08-18", "isLts": true, "isEol": false, "eolFrom": "2031-10-14", "isMaintained": true, "latest": { "name": "10.0.20348" } }
+        ] } }
+        """;
+
+    /// <summary>
+    /// NVD CVE API 2.0 の応答（実物の項目名・入れ子のまま 3 件に絞ったもの）。
+    /// CVE-2026-14662 は実物、CVE-2026-0002 は KEV のテスト用データと同じ ID にして「実際に悪用」の印を確かめる。
+    /// </summary>
+    public static string NvdPostgres => """
+        {"resultsPerPage":3,"startIndex":0,"totalResults":3,"format":"NVD_CVE","version":"2.0","timestamp":"2026-10-17T05:17:21.298","vulnerabilities":[
+         {"cve":{"id":"CVE-2026-14662","published":"2026-08-13T13:17:43.553","lastModified":"2026-08-29T23:17:11.010","vulnStatus":"Modified",
+          "descriptions":[{"lang":"en","value":"Integer wraparound in PostgreSQL tsvector and tsquery data type functions allows an unprivileged database user to write out-of-bounds."}],
+          "metrics":{"cvssMetricV31":[{"source":"f86ef6dc","type":"Secondary","cvssData":{"version":"3.1","baseScore":8.8,"baseSeverity":"HIGH"}}]},
+          "weaknesses":[{"source":"f86ef6dc","type":"Secondary","description":[{"lang":"en","value":"CWE-190"}]}],
+          "configurations":[{"nodes":[{"operator":"OR","negate":false,"cpeMatch":[
+            {"vulnerable":true,"criteria":"cpe:2.3:a:postgresql:postgresql:*:*:*:*:*:*:*:*","versionStartIncluding":"16.0","versionEndExcluding":"16.15"},
+            {"vulnerable":true,"criteria":"cpe:2.3:a:postgresql:postgresql:*:*:*:*:*:*:*:*","versionStartIncluding":"17.0","versionEndExcluding":"17.11"}]}]}]}},
+         {"cve":{"id":"CVE-2026-0002","published":"2026-05-01T00:00:00.000","lastModified":"2026-09-01T00:00:00.000","vulnStatus":"Analyzed",
+          "descriptions":[{"lang":"en","value":"Test: exploited vulnerability."}],
+          "metrics":{"cvssMetricV31":[{"source":"nvd@nist.gov","type":"Primary","cvssData":{"version":"3.1","baseScore":7.5,"baseSeverity":"HIGH"}}]},
+          "configurations":[{"nodes":[{"operator":"OR","negate":false,"cpeMatch":[
+            {"vulnerable":true,"criteria":"cpe:2.3:a:postgresql:postgresql:*:*:*:*:*:*:*:*","versionStartIncluding":"17.0","versionEndExcluding":"17.6"},
+            {"vulnerable":false,"criteria":"cpe:2.3:o:linux:linux_kernel:-:*:*:*:*:*:*:*"}]}]}]}},
+         {"cve":{"id":"CVE-2025-9999","published":"2025-02-01T00:00:00.000","lastModified":"2025-03-01T00:00:00.000","vulnStatus":"Analyzed",
+          "descriptions":[{"lang":"en","value":"Test: fixed long ago."}],
+          "metrics":{"cvssMetricV31":[{"source":"nvd@nist.gov","type":"Primary","cvssData":{"version":"3.1","baseScore":5.3,"baseSeverity":"MEDIUM"}}]},
+          "configurations":[{"nodes":[{"operator":"OR","negate":false,"cpeMatch":[
+            {"vulnerable":true,"criteria":"cpe:2.3:a:postgresql:postgresql:*:*:*:*:*:*:*:*","versionEndExcluding":"16.2"}]}]}]}}
+        ]}
+        """;
+
     public static IEnumerable<(string Url, string Body)> All => new[]
     {
+        (CSharpUrl, CSharpHistory),
+        (ObsoletionsUrl, Obsoletions),
+        (LifecycleBase + "postgresql", LifecyclePostgres),
+        (LifecycleBase + "mssqlserver", LifecycleSqlServer),
+        (LifecycleBase + "windows-server", LifecycleWindowsServer),
+        (NvdPostgresUrl, NvdPostgres),
         (KevUrl, Kev),
         (CweUrl, CweTop25),
         (OwaspUrl, OwaspIndex),
