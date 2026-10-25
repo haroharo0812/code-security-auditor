@@ -1,0 +1,1890 @@
+[
+ {
+  "name": "m_setting",
+  "doc": "",
+  "cols": [
+   {
+    "col": "setting_key",
+    "type": "NVARCHAR(100)",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "setting_value",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "description",
+    "type": "NVARCHAR(400)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "updated_at",
+    "type": "DATETIME2(0)",
+    "null": "不可",
+    "keys": [],
+    "default": "SYSDATETIME()"
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "m_rule",
+  "doc": "検証ルール。画面から追加・編集でき、トレンドの反映でも更新される",
+  "cols": [
+   {
+    "col": "rule_id",
+    "type": "NVARCHAR(40)",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "title",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "category",
+    "type": "NVARCHAR(100)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "cwe",
+    "type": "NVARCHAR(100)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "owasp",
+    "type": "NVARCHAR(100)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "ca_rule",
+    "type": "NVARCHAR(100)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "detector",
+    "type": "NVARCHAR(30)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "pattern",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "file_glob",
+    "type": "NVARCHAR(400)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "severity",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "base_severity",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "message",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "rationale",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "fix_guidance",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "ai_instruction",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "reference_url",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "origin",
+    "type": "NVARCHAR(20)",
+    "null": "不可",
+    "keys": [],
+    "default": "N'builtin'"
+   },
+   {
+    "col": "trend_note",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "mask_snippet",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "skip_tests",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "enabled",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": "1"
+   },
+   {
+    "col": "updated_at",
+    "type": "DATETIME2(0)",
+    "null": "不可",
+    "keys": [],
+    "default": "SYSDATETIME()"
+   }
+  ],
+  "checks": [
+   "severity BETWEEN 0 AND 4 AND base_severity BETWEEN 0 AND 4"
+  ]
+ },
+ {
+  "name": "t_rule_history",
+  "doc": "ルールの変更履歴（誰が・いつ・なぜ変えたか。担保レポートの説明責任のため）",
+  "cols": [
+   {
+    "col": "history_id",
+    "type": "INT IDENTITY",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "rule_id",
+    "type": "NVARCHAR(40)",
+    "null": "不可",
+    "keys": [
+     "IX(rule_id,changed_at)"
+    ],
+    "default": null
+   },
+   {
+    "col": "change_kind",
+    "type": "NVARCHAR(30)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "before_json",
+    "type": "NVARCHAR(MAX)",
+    "null": "可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "after_json",
+    "type": "NVARCHAR(MAX)",
+    "null": "可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "reason",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "changed_by",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "changed_at",
+    "type": "DATETIME2(0)",
+    "null": "不可",
+    "keys": [
+     "IX(rule_id,changed_at)"
+    ],
+    "default": "SYSDATETIME()"
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "m_trend_source",
+  "doc": "トレンドの取得元（信頼できる発行者の機械可読データのみ）",
+  "cols": [
+   {
+    "col": "source_id",
+    "type": "INT IDENTITY",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "code",
+    "type": "NVARCHAR(50)",
+    "null": "不可",
+    "keys": [
+     "UQ"
+    ],
+    "default": null
+   },
+   {
+    "col": "name",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "publisher",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "url",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "home_url",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "kind",
+    "type": "NVARCHAR(40)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "trust_note",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "enabled",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": "1"
+   },
+   {
+    "col": "last_fetched_at",
+    "type": "DATETIME2(0)",
+    "null": "可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "last_hash",
+    "type": "NVARCHAR(64)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "last_status",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "sort_order",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   }
+  ],
+  "checks": [
+   "url LIKE N'https://%'"
+  ]
+ },
+ {
+  "name": "t_trend_signal",
+  "doc": "",
+  "cols": [
+   {
+    "col": "signal_id",
+    "type": "INT IDENTITY",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "source_code",
+    "type": "NVARCHAR(50)",
+    "null": "不可",
+    "keys": [
+     "IX(source_code,signal_key)"
+    ],
+    "default": null
+   },
+   {
+    "col": "signal_key",
+    "type": "NVARCHAR(100)",
+    "null": "不可",
+    "keys": [
+     "IX(source_code,signal_key)"
+    ],
+    "default": null
+   },
+   {
+    "col": "title",
+    "type": "NVARCHAR(400)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "value",
+    "type": "FLOAT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "rank_no",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "detail",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "url",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "fetched_at",
+    "type": "DATETIME2(0)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "t_trend_fetch_log",
+  "doc": "取得の記録（いつ・どこから・何が取れたか）",
+  "cols": [
+   {
+    "col": "log_id",
+    "type": "INT IDENTITY",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "source_code",
+    "type": "NVARCHAR(50)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "fetched_at",
+    "type": "DATETIME2(0)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "succeeded",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "changed",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "content_hash",
+    "type": "NVARCHAR(64)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "message",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "t_rule_proposal",
+  "doc": "トレンドから作った「ルールの見直し案」。反映するかは人が決める",
+  "cols": [
+   {
+    "col": "proposal_id",
+    "type": "INT IDENTITY",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "kind",
+    "type": "NVARCHAR(40)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "rule_id",
+    "type": "NVARCHAR(40)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "title",
+    "type": "NVARCHAR(400)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "detail",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "source_code",
+    "type": "NVARCHAR(50)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "current_severity",
+    "type": "TINYINT",
+    "null": "可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "proposed_severity",
+    "type": "TINYINT",
+    "null": "可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "payload",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "status",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "created_at",
+    "type": "DATETIME2(0)",
+    "null": "不可",
+    "keys": [],
+    "default": "SYSDATETIME()"
+   },
+   {
+    "col": "decided_at",
+    "type": "DATETIME2(0)",
+    "null": "可",
+    "keys": [],
+    "default": null
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "t_vuln_feed",
+  "doc": "NuGet の既知の脆弱性フィード（取り込み時に丸ごと入れ替える。検証時は通信せずにこれと照合する）",
+  "cols": [
+   {
+    "col": "entry_id",
+    "type": "INT IDENTITY",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "package_id",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [
+     "IX(package_id)"
+    ],
+    "default": null
+   },
+   {
+    "col": "url",
+    "type": "NVARCHAR(500)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "severity",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "versions",
+    "type": "NVARCHAR(400)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "t_scan",
+  "doc": "",
+  "cols": [
+   {
+    "col": "scan_id",
+    "type": "INT IDENTITY",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "target_path",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "target_name",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "started_at",
+    "type": "DATETIME2(0)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "finished_at",
+    "type": "DATETIME2(0)",
+    "null": "可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "file_count",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "line_count",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "rule_count",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "rule_set_hash",
+    "type": "NVARCHAR(64)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "rule_snapshot",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "trend_basis_at",
+    "type": "DATETIME2(0)",
+    "null": "可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "build_check",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "binary_check",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "dependency_check",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "build_summary",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "binary_summary",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "dependency_summary",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "build_log",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "artifact_manifest_hash",
+    "type": "NVARCHAR(64)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "verdict",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": "2"
+   },
+   {
+    "col": "verdict_reason",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "critical_count",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "high_count",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "medium_count",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "low_count",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "info_count",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "exception_count",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "tool_version",
+    "type": "NVARCHAR(50)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "operator_name",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "environment_check",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [
+     "(後から追加)"
+    ],
+    "default": "3"
+   },
+   {
+    "col": "environment_summary",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [
+     "(後から追加)"
+    ],
+    "default": "N''"
+   },
+   {
+    "col": "environment_json",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [
+     "(後から追加)"
+    ],
+    "default": "N''"
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "t_finding",
+  "doc": "",
+  "cols": [
+   {
+    "col": "finding_id",
+    "type": "BIGINT IDENTITY",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "scan_id",
+    "type": "INT",
+    "null": "不可",
+    "keys": [
+     "FK→t_scan.scan_id (CASCADE)",
+     "IX(scan_id,severity)"
+    ],
+    "default": null
+   },
+   {
+    "col": "rule_id",
+    "type": "NVARCHAR(40)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "title",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "severity",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [
+     "IX(scan_id,severity)"
+    ],
+    "default": null
+   },
+   {
+    "col": "source",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "file_path",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "line_no",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "column_no",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "snippet",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "message",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "fingerprint",
+    "type": "NVARCHAR(64)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "status",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "status_reason",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "status_by",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "is_new",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": "1"
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "t_suppression",
+  "doc": "例外（リスク受容・誤検知）。指紋に紐づき、次回以降の検証にも引き継がれる",
+  "cols": [
+   {
+    "col": "suppression_id",
+    "type": "INT IDENTITY",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "target_name",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [
+     "UQ(target_name,fingerprint)"
+    ],
+    "default": null
+   },
+   {
+    "col": "rule_id",
+    "type": "NVARCHAR(40)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "fingerprint",
+    "type": "NVARCHAR(64)",
+    "null": "不可",
+    "keys": [
+     "UQ(target_name,fingerprint)"
+    ],
+    "default": null
+   },
+   {
+    "col": "status",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "reason",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "approved_by",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "created_at",
+    "type": "DATETIME2(0)",
+    "null": "不可",
+    "keys": [],
+    "default": "SYSDATETIME()"
+   },
+   {
+    "col": "expires_at",
+    "type": "DATETIME2(0)",
+    "null": "可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "file_path",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "snippet",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   }
+  ],
+  "checks": [
+   "LEN(reason) > 0 AND LEN(approved_by) > 0"
+  ]
+ },
+ {
+  "name": "t_artifact",
+  "doc": "ビルド成果物（SHA-256 を担保レポートに載せる）",
+  "cols": [
+   {
+    "col": "artifact_id",
+    "type": "INT IDENTITY",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "scan_id",
+    "type": "INT",
+    "null": "不可",
+    "keys": [
+     "FK→t_scan.scan_id (CASCADE)"
+    ],
+    "default": null
+   },
+   {
+    "col": "relative_path",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "size_bytes",
+    "type": "BIGINT",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "sha256",
+    "type": "NVARCHAR(64)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "file_version",
+    "type": "NVARCHAR(100)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "is_own",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "has_signature",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "is_debug",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "target_framework",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "t_dependency",
+  "doc": "",
+  "cols": [
+   {
+    "col": "dependency_id",
+    "type": "INT IDENTITY",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "scan_id",
+    "type": "INT",
+    "null": "不可",
+    "keys": [
+     "FK→t_scan.scan_id (CASCADE)"
+    ],
+    "default": null
+   },
+   {
+    "col": "package_id",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "version",
+    "type": "NVARCHAR(100)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "is_direct",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "declared_in",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "max_severity",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "advisories",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "is_deprecated",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "note",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "t_report",
+  "doc": "書き出したレポート（ファイルの SHA-256 も残し、後から改ざんを見分けられるようにする）",
+  "cols": [
+   {
+    "col": "report_id",
+    "type": "INT IDENTITY",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "scan_id",
+    "type": "INT",
+    "null": "不可",
+    "keys": [
+     "FK→t_scan.scan_id (CASCADE)"
+    ],
+    "default": null
+   },
+   {
+    "col": "kind",
+    "type": "NVARCHAR(40)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "file_path",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "sha256",
+    "type": "NVARCHAR(64)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "created_at",
+    "type": "DATETIME2(0)",
+    "null": "不可",
+    "keys": [],
+    "default": "SYSDATETIME()"
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "m_platform_product",
+  "doc": "",
+  "cols": [
+   {
+    "col": "code",
+    "type": "NVARCHAR(50)",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "name",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "category",
+    "type": "NVARCHAR(20)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "lifecycle_slug",
+    "type": "NVARCHAR(100)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "cpe_match",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "cve_window_days",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "cve_enabled",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "checkpoint_scope",
+    "type": "NVARCHAR(50)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "sort_order",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "t_lifecycle",
+  "doc": "サポート期限（取り込みのたびに製品ごとに入れ替え）",
+  "cols": [
+   {
+    "col": "product_code",
+    "type": "NVARCHAR(50)",
+    "null": "不可",
+    "keys": [
+     "PK(複合)"
+    ],
+    "default": null
+   },
+   {
+    "col": "cycle",
+    "type": "NVARCHAR(50)",
+    "null": "不可",
+    "keys": [
+     "PK(複合)"
+    ],
+    "default": null
+   },
+   {
+    "col": "release_date",
+    "type": "DATE",
+    "null": "可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "eol_date",
+    "type": "DATE",
+    "null": "可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "eol_reached",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "extended_eol",
+    "type": "DATE",
+    "null": "可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "latest",
+    "type": "NVARCHAR(100)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "latest_gdr",
+    "type": "NVARCHAR(100)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "lts",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "fetched_at",
+    "type": "DATETIME2(0)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "latest_gdr",
+    "type": "NVARCHAR(100)",
+    "null": "不可",
+    "keys": [
+     "(後から追加)"
+    ],
+    "default": "N''"
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "t_cve",
+  "doc": "CVE（NVD から製品ごとに差分で取り込む）",
+  "cols": [
+   {
+    "col": "product_code",
+    "type": "NVARCHAR(50)",
+    "null": "不可",
+    "keys": [
+     "PK(複合)"
+    ],
+    "default": null
+   },
+   {
+    "col": "cve_id",
+    "type": "NVARCHAR(30)",
+    "null": "不可",
+    "keys": [
+     "PK(複合)"
+    ],
+    "default": null
+   },
+   {
+    "col": "published",
+    "type": "DATETIME2(0)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "last_modified",
+    "type": "DATETIME2(0)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "score",
+    "type": "FLOAT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "severity",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "cwes",
+    "type": "NVARCHAR(400)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "summary",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "ranges",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "t_cve_fetch_state",
+  "doc": "CVE の取り込み状況（製品ごとに、どこまで取り込んだか）",
+  "cols": [
+   {
+    "col": "product_code",
+    "type": "NVARCHAR(50)",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "full_fetched_at",
+    "type": "DATETIME2(0)",
+    "null": "可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "last_fetched_at",
+    "type": "DATETIME2(0)",
+    "null": "可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "last_status",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "cve_count",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "t_kev",
+  "doc": "CISA KEV に載っている CVE（CVE と突き合わせて「実際に悪用された」を示す）",
+  "cols": [
+   {
+    "col": "cve_id",
+    "type": "NVARCHAR(30)",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "vendor_project",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "product",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "date_added",
+    "type": "DATE",
+    "null": "可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "ransomware",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "t_env_profile",
+  "doc": "検証対象ごとの稼働環境（OS・DB・.NET のサイクルとバージョン）",
+  "cols": [
+   {
+    "col": "target_name",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "items_json",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "updated_at",
+    "type": "DATETIME2(0)",
+    "null": "不可",
+    "keys": [],
+    "default": "SYSDATETIME()"
+   },
+   {
+    "col": "updated_by",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "m_checkpoint",
+  "doc": "OS・DB の確認ポイント（手作業で確かめる項目）",
+  "cols": [
+   {
+    "col": "code",
+    "type": "NVARCHAR(50)",
+    "null": "不可",
+    "keys": [
+     "PK"
+    ],
+    "default": null
+   },
+   {
+    "col": "scope",
+    "type": "NVARCHAR(50)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "title",
+    "type": "NVARCHAR(300)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "description",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "how_to_check",
+    "type": "NVARCHAR(MAX)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "expected",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "reference_url",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "severity",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "sort_order",
+    "type": "INT",
+    "null": "不可",
+    "keys": [],
+    "default": "0"
+   },
+   {
+    "col": "enabled",
+    "type": "BIT",
+    "null": "不可",
+    "keys": [],
+    "default": "1"
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "t_checkpoint_result",
+  "doc": "確認ポイントの結果（対象ごとの最新）",
+  "cols": [
+   {
+    "col": "target_name",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [
+     "PK(複合)"
+    ],
+    "default": null
+   },
+   {
+    "col": "checkpoint_code",
+    "type": "NVARCHAR(50)",
+    "null": "不可",
+    "keys": [
+     "PK(複合)"
+    ],
+    "default": null
+   },
+   {
+    "col": "status",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "note",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "checked_by",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "checked_at",
+    "type": "DATETIME2(0)",
+    "null": "可",
+    "keys": [],
+    "default": null
+   }
+  ],
+  "checks": []
+ },
+ {
+  "name": "t_scan_checkpoint",
+  "doc": "検証した時点の確認ポイントの結果（担保報告書の根拠として、検証ごとに写しを残す）",
+  "cols": [
+   {
+    "col": "scan_id",
+    "type": "INT",
+    "null": "不可",
+    "keys": [
+     "FK→t_scan.scan_id (CASCADE)",
+     "PK(複合)"
+    ],
+    "default": null
+   },
+   {
+    "col": "checkpoint_code",
+    "type": "NVARCHAR(50)",
+    "null": "不可",
+    "keys": [
+     "PK(複合)"
+    ],
+    "default": null
+   },
+   {
+    "col": "scope",
+    "type": "NVARCHAR(50)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "title",
+    "type": "NVARCHAR(300)",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "severity",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": "2"
+   },
+   {
+    "col": "status",
+    "type": "TINYINT",
+    "null": "不可",
+    "keys": [],
+    "default": null
+   },
+   {
+    "col": "note",
+    "type": "NVARCHAR(1000)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "checked_by",
+    "type": "NVARCHAR(200)",
+    "null": "不可",
+    "keys": [],
+    "default": "N''"
+   },
+   {
+    "col": "checked_at",
+    "type": "DATETIME2(0)",
+    "null": "可",
+    "keys": [],
+    "default": null
+   }
+  ],
+  "checks": []
+ }
+]

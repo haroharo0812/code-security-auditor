@@ -1,0 +1,516 @@
+{
+  "system": "コードセキュリティ検証 (CodeSecAudit)",
+  "doc": "システム仕様書",
+  "subtitle": "AI が作ったものを含む C# WinForms + SQL Server のプログラムを、最新のセキュリティトレンドに基づくルールで検証し、確認結果レポート・担保報告書・AI 修正指示を作る Windows フォームアプリ",
+  "out": "../システム仕様書.pdf",
+  "cover": [
+    ["版数", "第 1.0 版"],
+    ["発行日", "2026-10-25"],
+    ["対象", "コードセキュリティ検証 CodeSecAudit.App (アプリの csproj に版数の指定なし。インストーラー CodeSecAudit_Setup v1.0.0)"],
+    ["動作環境", "Windows 11 / .NET 10 (net10.0-windows) / SQL Server 2022 Express (localhost\\SQLEXPRESS) / ビルド解析には .NET SDK 10"]
+  ],
+  "history": [["第 1.0 版", "2026-10-25", "初版 (ソースコードから作成)"]],
+  "chapters": [
+    {"title": "システム概要", "sections": [
+      {"title": "目的", "blocks": [
+        {"p": "本システムは、AI が生成したコードを含む C# Windows フォーム + SQL Server のプログラムを、信頼できる発行者の最新データで見直した検証ルールに基づいて検査し、「どの基準で・何を・どこまで確かめたか」を報告書として残すツールである。出力は、セキュリティ確認結果レポート (HTML / Markdown)、ビルド後の EXE / DLL の SHA-256 と承認欄を持つセキュリティ担保報告書、AI にそのまま渡せる AI 修正指示ファイル (Markdown) である。"},
+        {"p": "本書は、ソースコード (CodeSecAudit.sln 配下・db・installer・build) から確認した事実に基づき網羅的に記述する。既存の設計書 (docs/設計書.md)・利用手順書・機能仕様書 (PDF) は参考とし、内容はコードで確かめた。"}
+      ]},
+      {"title": "対象業務と利用者", "blocks": [
+        {"items": [
+          ["検証担当者", "トレンドの取り込み・ルールの確認・検証の実行・結果の確認・例外の登録・レポートの書き出しを行う。"],
+          ["承認者", "例外 (リスク受容・誤検知) の承認者として名前が記録され、担保報告書の承認欄に署名する (紙・電子の運用はシステム外)。"],
+          ["CI / ビルド後工程", "コマンド (--scan) で検証と報告書の出力を行い、判定を終了コードで受け取る。"]
+        ], "head": "利用者"},
+        {"p": "アプリ内の利用者認証・権限区分は無い。操作者名は Windows のユーザー名 (Environment.UserName) を記録に使う。"}
+      ]},
+      {"title": "範囲", "blocks": [
+        {"h3": "対象"},
+        {"ul": [
+          "11 の取得元 (CISA・MITRE・OWASP・Microsoft・OpenSSF・endoflife.date・NIST NVD 等) からのトレンド取得と、ルールの見直し案の作成・反映",
+          "検証ルール 125 本 (同梱) の確認・編集・追加・試行、判定基準の設定、変更履歴",
+          "ソース (C#・設定・SQL・プロジェクト) → セキュリティ解析を有効にしたビルド → ビルド成果物 → 依存パッケージ → 稼働環境 の段階的な検証",
+          "指摘の確認と例外 (リスク受容・誤検知) の登録、判定 (合格・条件付き合格・判定保留・不合格)",
+          "レポート 4 種の書き出しと SHA-256 による改ざんの確認、検証履歴の比較",
+          "稼働環境 (OS・RDBMS・.NET) のサポート期限・最新パッチ・CVE・確認ポイントの照合",
+          "コマンドラインでの実行 (CI 向け)、インストーラー"
+        ]},
+        {"h3": "対象外"},
+        {"ul": [
+          "検出した問題の自動修正 (AI 修正指示ファイルを作り、修正は利用者が AI に依頼する)",
+          "C# 以外のアプリケーション言語のソース解析 (SQL スクリプト・設定ファイル・コンテナー定義は対象)",
+          "動的なテスト (実行中のアプリへの攻撃試験など)"
+        ]}
+      ]},
+      {"title": "前提", "blocks": [
+        {"ul": [
+          "SQL Server に Windows 認証で接続でき、CodeSecAuditDb を作成済みであること (build/setup-database.ps1 またはインストーラーで作成)。",
+          "ビルド解析の段階には .NET SDK が必要。無い場合はその段階が「未実施」になり、必須設定なら判定保留になる。",
+          "トレンドの取得・nuget.org の実在確認・CVE の取り込みには HTTPS で外部へ接続できること (検証自体は取り込み済みのデータで通信なしに行える)。",
+          "ビルド段階は検証対象の MSBuild 処理を実行するため、出どころの分からないソースではビルドを切ること (画面とレポートにも注意として表示)。"
+        ]}
+      ]}
+    ]},
+    {"title": "システム構成", "sections": [
+      {"title": "構成図", "blocks": [
+        {"diagram": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 780 420' font-family='Yu Gothic UI, Meiryo, sans-serif' font-size='12'><rect width='780' height='420' fill='#ffffff'/><rect x='16' y='16' width='470' height='290' rx='8' fill='#f3f6fa' stroke='#7b8da6'/><text x='30' y='38' font-weight='bold' fill='#2f4f6f'>CodeSecAudit.App (WinForms / net10.0-windows)</text><rect x='30' y='50' width='210' height='126' rx='6' fill='#e3ecf6' stroke='#7b8da6'/><text x='40' y='70' font-weight='bold'>MainForm (7 タブ)</text><text x='40' y='90'>① トレンド ② ルール ③ 実行</text><text x='40' y='108'>④ 結果 ⑤ レポート・AI 修正指示</text><text x='40' y='126'>⑥ 履歴と例外 ⑦ 稼働環境</text><text x='40' y='146'>ExceptionDialog / ScreenTour</text><text x='40' y='164' fill='#5b6b7f'>コマンド: --scan / --update-trends</text><rect x='256' y='50' width='216' height='126' rx='6' fill='#e8f2ec' stroke='#6f9a80'/><text x='266' y='70' font-weight='bold' fill='#2f5f45'>CodeSecAudit.Core</text><text x='266' y='90'>Analysis (マスク・走査・DB 検出)</text><text x='266' y='108'>Rules (125 本・RuleEngine・解析器)</text><text x='266' y='126'>Build / Binary / Dependencies</text><text x='266' y='144'>Trends / Platform / Reporting</text><text x='266' y='162'>Services / Repositories</text><rect x='30' y='190' width='442' height='104' rx='6' fill='#f7f7f7' stroke='#9aa5b1'/><text x='40' y='210' font-weight='bold'>検証対象 (フォルダー)</text><text x='40' y='230'>① ソース: *.cs / 設定 / *.sql / *.csproj / Dockerfile</text><text x='40' y='248'>② dotnet build (AnalysisModeSecurity=All・NuGetAudit)</text><text x='40' y='266'>③ 成果物 EXE/DLL (参照 API・埋め込み文字列・SHA-256)</text><text x='40' y='284'>④ 依存パッケージ ⑤ 稼働環境 (登録した OS・DB・.NET)</text><rect x='520' y='16' width='244' height='140' rx='8' fill='#f6f1e6' stroke='#a8916a'/><text x='534' y='38' font-weight='bold' fill='#6b5530'>SQL Server Express</text><text x='534' y='60'>localhost\\SQLEXPRESS</text><text x='534' y='80'>DB: CodeSecAuditDb (23 テーブル)</text><text x='534' y='100'>m_ マスタ / t_ トランザクション</text><text x='534' y='120'>作成: db/01_schema.sql</text><text x='534' y='140'>初期データ: BuiltInCatalog</text><rect x='520' y='170' width='244' height='136' rx='8' fill='#f1edf6' stroke='#8a7aa6'/><text x='534' y='192' font-weight='bold' fill='#4f3f6b'>外部データ (HTTPS のみ)</text><text x='534' y='212'>CISA KEV / CWE Top 25 / OWASP</text><text x='534' y='230'>Microsoft (dotnet/docs・releases)</text><text x='534' y='248'>NuGet 脆弱性フィード・nuget.org</text><text x='534' y='266'>OpenSSF / dotnet/csharplang</text><text x='534' y='284'>endoflife.date / NIST NVD</text><line x1='472' y1='110' x2='520' y2='90' stroke='#5b6b7f' stroke-width='1.5'/><line x1='472' y1='150' x2='520' y2='230' stroke='#5b6b7f' stroke-width='1.5'/><rect x='16' y='322' width='470' height='82' rx='8' fill='#f6f1e6' stroke='#a8916a'/><text x='30' y='344' font-weight='bold' fill='#6b5530'>出力</text><text x='30' y='364'>確認結果レポート (HTML / Markdown)・担保報告書 (HTML)</text><text x='30' y='384'>AI 修正指示 (Markdown)。SHA-256 を t_report に記録</text><rect x='520' y='322' width='244' height='82' rx='8' fill='#f7f7f7' stroke='#9aa5b1'/><text x='534' y='344' font-weight='bold'>インストーラー</text><text x='534' y='364'>CodeSecAudit_Setup (.NET Fx 4.8)</text><text x='534' y='384'>SQL Express・.NET SDK の導入と配置</text></svg>", "cap": "システム構成図", "desc": "WinForms の App が Core の検証エンジンを呼び、検証対象のフォルダーを段階的に調べて結果を SQL Server に保存し、レポートを書き出す。トレンド・脆弱性・サポート期限・CVE のデータは HTTPS で取り込み、検証時は保存済みのデータで照合する。"}
+      ]},
+      {"title": "技術スタック", "blocks": [
+        {"table": {"head": ["区分", "名称・版", "用途"], "widths": ["32mm", "70mm", "78mm"], "rows": [
+          ["アプリ", ".NET 10 (net10.0-windows)、C# latest、Windows Forms、既定フォント Yu Gothic UI 9pt", "画面・コマンド"],
+          ["コア", ".NET 10 (net10.0) クラスライブラリ", "検証エンジン・データアクセス・レポート"],
+          ["DB アクセス", "Microsoft.Data.SqlClient 7.1.0 (ADO.NET)", "SQL Server 接続"],
+          ["脆弱性対応", "System.Security.Cryptography.Pkcs 10.0.13", "推移的依存の修正版を直接指定"],
+          ["自己検査", "アプリ自身も EnableNETAnalyzers・AnalysisModeSecurity=All・NuGetAudit=all でビルド", "-"],
+          ["DB", "SQL Server 2022 Express", "CodeSecAuditDb"],
+          ["ビルド解析", ".NET SDK (dotnet build)", "検証対象のビルドとセキュリティ診断"],
+          ["インストーラー", ".NET Framework 4.8 の WinForms (CodeSecAudit_Setup v1.0.0)", "前提の導入・配置・DB 作成・起動確認"],
+          ["テスト", "xUnit 2.9.3、xunit.runner.visualstudio 3.1.4、Microsoft.NET.Test.Sdk 17.14.1", "単体・結合テスト"]
+        ]}}
+      ]},
+      {"title": "動作環境", "blocks": [
+        {"items": [
+          ["OS", "Windows 11 (Windows フォーム。インストール先は %LOCALAPPDATA%\\Programs\\CodeSecAudit で管理者権限不要)"],
+          ["ランタイム", "インストーラー版は .NET ランタイムを同梱 (self-contained・win-x64)"],
+          ["DB", "SQL Server Express (localhost\\SQLEXPRESS)。Windows 認証"],
+          ["任意", ".NET SDK 10 (ビルド解析)、インターネット接続 (トレンド取得・実在確認・CVE)、環境変数 NVD_API_KEY (NVD の取得回数の上限を上げる)"]
+        ], "head": "項目"}
+      ]},
+      {"title": "ソリューション・フォルダー構成", "blocks": [
+        {"code": "CodeSecAudit.sln\nsrc/CodeSecAudit.App/     画面 (MainForm・7 つの View・ExceptionDialog・ScreenTour)・Program (コマンド)・UiTheme・appsettings.json\nsrc/CodeSecAudit.Core/    検証エンジン\n  Analysis/      CSharpMasker, ScriptMasker, SourceScanner, DatabaseDetector\n  Rules/         BuiltInCatalog(.Platform), PlatformCatalog, LanguageCatalog, RuleEngine, AnalysisContext, Analyzers/\n  Build/         BuildVerifier         Binary/  AssemblyInspector\n  Dependencies/  DependencyChecker, NuGetVersion\n  Trends/        WebFetcher, TrendParsers, TrendAnalyzer, LanguageParsers, CweNames\n  Platform/      PlatformDataService, PlatformParsers, EnvironmentChecker, ProductVersion\n  Reporting/     HtmlReportWriter, MarkdownReportWriter, ReportData\n  Repositories/  RuleRepository, ScanRepository, TrendRepository, EnvironmentRepository\n  Services/      AppServices, AuditService, TrendService, EnvironmentService, VerdictEvaluator\n  Data/          AppConfig, SqlDatabase       Models/  Enums, Models, EnvironmentModels, Labels\ntests/CodeSecAudit.Tests/ 単体・結合テスト (546 ケース)\ndb/01_schema.sql          テーブル定義\nbuild/                    setup-database.ps1, run-app.ps1, create-shortcut.ps1, capture-screens.ps1, screenshots/\ninstaller/                build-setup.ps1, setup/ (SetupForm, SetupEngine, Prerequisites)\npackage/                  CodeSecAudit_Setup_v1.0.0.exe と .sha256\nsamples/                  SecureWinFormsApp, VulnerableWinFormsApp, reports\ndocs/                     設計書・利用手順書・事前調査メモ・機能仕様書 (PDF)"}
+      ]}
+    ]},
+    {"title": "機能仕様", "sections": [
+      {"title": "機能一覧", "blocks": [
+        {"table": {"head": ["機能 ID", "機能名", "概要", "主な実装"], "widths": ["15mm", "38mm", "83mm", "44mm"], "rows": [
+          ["F-01", "初期化", "DB 接続を確認し、空なら同梱のルール・取得元・設定・製品・確認ポイントを投入", "Program, AppServices.Setup"],
+          ["F-02", "トレンドの取得 (STEP 1)", "11 の取得元から HTTPS で取得し、傾向に変換して保存、見直し案を作成。サポート期限・CVE・KEV・脆弱性フィードも取り込む", "TrendService, TrendAnalyzer, PlatformDataService"],
+          ["F-03", "見直し案の反映 (STEP 2)", "選んだ案だけをルールへ反映 (重大度・根拠・分類・公式ルール追加・パターン拡張・サポート表・言語の確認)。見送りも可", "TrendService.Apply"],
+          ["F-04", "ルールの定義", "ルールの確認・編集・追加・複製・削除、フォルダーに当てて試す、変更履歴", "RuleView, RuleRepository"],
+          ["F-05", "判定基準の設定", "不合格・注意の閾値、ビルド/成果物/依存/稼働環境の検査を必須にするか", "RuleView (判定基準タブ), m_setting"],
+          ["F-06", "検証の実行", "ソース → ビルド → 成果物 → 依存 → 稼働環境 → 判定 の順に実行。進捗表示・中止", "AuditService, RunView"],
+          ["F-07", "ソース検査", "C# のコメント・文字列・補間・生文字列を見分けたマスクに正規表現と組み込み解析器 8 種を当てる。設定・SQL・プロジェクト・コンテナー定義も対象", "SourceScanner, CSharpMasker, ScriptMasker, RuleEngine"],
+          ["F-08", "ビルド解析", "dotnet build に -p:AnalysisModeSecurity=All / NuGetAudit=all 等を付け、成果物は一時フォルダー (--artifacts-path) に出し、診断を集める", "BuildVerifier"],
+          ["F-09", "成果物検査", "全ファイルの SHA-256・署名・Debug ビルド・ターゲットフレームワーク、参照 API と埋め込み文字列、成果物一式の指紋", "AssemblyInspector"],
+          ["F-10", "依存パッケージ検査", "PackageReference / 中央管理 / deps.json を集め、脆弱性フィード・非推奨一覧・nuget.org の実在 (任意) と照合", "DependencyChecker"],
+          ["F-11", "稼働環境の検査", "登録した OS・DB・.NET のサポート終了・最新パッチ・CVE (KEV なら緊急)・確認ポイントを照合", "EnvironmentChecker"],
+          ["F-12", "判定", "例外を当てはめ、合格・条件付き合格・判定保留・不合格を決めて理由を作る", "VerdictEvaluator"],
+          ["F-13", "結果の確認・例外登録", "指摘の絞り込み、リスク受容/誤検知の登録 (理由 10 文字以上・承認者・期限) と取消し、依存・成果物・ビルドログの表示", "ResultView, ExceptionDialog"],
+          ["F-14", "レポート書き出し", "確認結果 HTML/Markdown・担保報告書 HTML・AI 修正指示 Markdown を書き出し SHA-256 を記録。改ざんの確認", "ReportService, HtmlReportWriter, MarkdownReportWriter"],
+          ["F-15", "履歴と例外", "同じ対象の 1 つ前の検証との差 (新規・解消)、検証の削除、例外の一覧と取消し (期限切れは赤)", "HistoryView"],
+          ["F-16", "稼働環境の登録", "製品・版・バージョンの登録、フォルダーから DB を見つける、CVE の即時取り込み、確認ポイントの結果記録", "EnvironmentView, DatabaseDetector"],
+          ["F-17", "コマンド実行", "--scan / --update-trends / --selftest、終了コードで判定を返す", "Program.RunCommand"],
+          ["F-18", "メニュー", "終了、トレンド取り込み・稼働環境への移動、同梱ルールを初期状態に戻す、接続の確認、使い方・コマンドの使い方・バージョン情報", "MainForm"],
+          ["F-19", "画面撮影", "--shots で全画面を順に開いて PNG 保存 (仕様書用)", "ScreenTour"],
+          ["F-20", "インストール", "前提 (SQL Server Express・.NET SDK) の確認・導入、配置、DB 作成、ショートカット・アンインストール登録、起動確認", "installer/setup"]
+        ]}}
+      ]},
+      {"title": "検証の段階と処理概要 (F-06〜F-12)", "blocks": [
+        {"table": {"head": ["段階 (進捗%)", "入力", "処理", "出力・例外"], "widths": ["24mm", "34mm", "82mm", "40mm"], "rows": [
+          ["ソース (5→15)", "検証フォルダー、除外フォルダー、テストを含めるか", "既定の除外 (bin・obj・.git 等) と追加の除外を外してファイルを集め、BOM で文字コードを判定 (無ければ UTF-8、化ければ Shift_JIS)。scan.max_file_kb (2048KB) 超は読まない。ソース段階のルールを実行", "指摘 (Source/Project/Config)"],
+          ["ビルド (30→45)", "RunBuild", "BuildVerifier で dotnet build。ログを逐次表示。制限時間 build.timeout_seconds (900 秒)", "BuildCheck (Done/Failed/NotApplicable)、診断の指摘、ビルドログ"],
+          ["成果物 (65)", "このツールのビルド成果物、または指定した配布フォルダー", "AssemblyInspector で全ファイルを調べ、BinaryApi / BinaryString ルールを当てる", "t_artifact、成果物の指紋、BinaryCheck"],
+          ["依存 (80)", "参照パッケージ", "保存済みの脆弱性フィードと照合 (フィードが verdict.feed_max_age_days = 7 日より古ければ実施とみなさない)。非推奨一覧 (dependency.deprecated)。実在確認は nuget.org の flatcontainer に問い合わせ", "t_dependency、DependencyCheck"],
+          ["稼働環境 (88)", "登録済みの稼働環境 (またはコマンドの --env)", "EnvironmentChecker で照合。確認ポイントの「未確認」は段階を未完了にする", "EnvironmentCheck、t_scan_checkpoint"],
+          ["判定 (92→100)", "全指摘・例外", "指紋 (ルール ID | 小文字化したパス | 正規化した行 の SHA-256) を付け、登録済みの例外 (期限内) を当てはめて判定。前回に無い指摘は is_new", "t_scan・t_finding を保存、判定と理由"]
+        ]}},
+        {"note": "中止は CancellationToken で各段階の間・ビルド中に受け付ける。ルールの正規表現は 1 回の照合を 2 秒で打ち切る (ReDoS 対策)。"}
+      ]},
+      {"title": "トレンドと見直し案 (F-02〜F-03)", "blocks": [
+        {"table": {"head": ["見直し案の種類 (ProposalKind)", "作る条件", "反映内容"], "widths": ["44mm", "76mm", "60mm"], "rows": [
+          ["AdjustSeverity", "ルールの CWE が KEV の上位 (trend.kev_rank_limit = 15 位以内、集計 365 日) か CWE Top 25 の上位 (10 位以内) なら 1 段上げる。当たらなくなれば定義時の重さへ戻す", "重大度の変更"],
+          ["UpdateTrendNote", "根拠の文 (KEV 直近 1 年で n 件 (m 位) / Top 25 の k 位) が変わった", "trend_note の更新"],
+          ["AddBuildRule", "Microsoft のセキュリティ規則のうち、どのルールにも対応づいていないもの", "BuildDiagnostic ルールを origin=trend で追加"],
+          ["UpdateClassification", "OWASP の対応 CWE から見てルールの OWASP 分類が違う", "owasp の更新"],
+          ["UpdateFrameworkSupport", ".NET のサポート終了日が同梱・前回の値と違う", "framework.support_table の置換"],
+          ["ReviewLanguageSupport", "C# や SQL 方言の新しい版が出た", "確認した記録として反映"],
+          ["UpdateRulePattern", "セキュリティ関連の新しい SYSLIB (廃止 API) が出た", "検出パターンの拡張"]
+        ]}},
+        {"p": "取得元の生データは保存せず、本文の SHA-256 (前回と同じなら変更なし) と読み取った傾向だけを残す。反映は人が選んだ案だけで、ルールの変更履歴 (誰が・なぜ) を残す。"}
+      ]},
+      {"title": "例外とレポート (F-13〜F-15)", "blocks": [
+        {"table": {"head": ["処理", "内容", "制約"], "widths": ["30mm", "104mm", "46mm"], "rows": [
+          ["例外の登録", "指摘の指紋に紐づけて t_suppression に保存 (対象名 + 指紋で一意)。次回以降の検証にも引き継ぐ。期限を過ぎた例外は未対応に戻る", "理由 10 文字以上・承認者必須・期限は今日以降 (画面)。DB でも理由・承認者の空を禁止"],
+          ["確認結果レポート", "検証の範囲・方法・指摘の全件・例外・依存・成果物・稼働環境 (HTML は 1 ファイル完結、全文字列を HTML エンコード、外部リンクは新しいタブ)", "-"],
+          ["担保報告書", "判定が合格・条件付き合格のときだけ担保を宣言し、それ以外は担保できない理由を書く。対象成果物の SHA-256 と承認欄", "-"],
+          ["AI 修正指示", "載せる重大度の下限 (既定 低)・前後のコード行数 (既定 3)・ルールごとの箇所の上限 (30) を指定。ルールごとの AI 指示文と該当箇所をまとめる", "秘密情報らしい値は伏せる"],
+          ["改ざんの確認", "書き出したファイルの現在の SHA-256 と t_report の記録を照合", "-"],
+          ["履歴の比較", "同じ対象名の 1 つ前の検証と指紋で比べ、新規・解消を表示", "-"]
+        ]}}
+      ]}
+    ]},
+    {"title": "画面仕様", "sections": [
+      {"title": "画面一覧", "blocks": [
+        {"table": {"head": ["画面 ID", "画面名", "クラス / ファイル", "役割"], "widths": ["16mm", "44mm", "56mm", "64mm"], "rows": [
+          ["G-00", "メイン画面", "MainForm (Forms/MainForm.cs)", "メニュー・検証基準バー・7 タブ・状態表示 (接続先)"],
+          ["G-01", "① トレンドの取り込み", "TrendView (Views/TrendView.cs)", "STEP 1 取得 (取得元と最終取得、有効/無効)、STEP 2 反映 (見直し案の選択・反映・見送り)。下段タブ: 取得した傾向 / 取得の記録 / 実行ログ / 対応言語と仕様の版"],
+          ["G-02", "② 検証ルールの定義", "RuleView", "ルール一覧 (ID・名前・CWE で絞り込み)、タブ: ルールの定義 / 判定基準 / 変更履歴。保存・新しいルール・複製して新規・削除・フォルダーに当てて試す"],
+          ["G-03", "③ 検証の実行", "RunView", "検証フォルダー・名前・読まないフォルダー・段階の選択 (ビルド解析・成果物・依存・実在確認・テストを含める)。開始・中止・進捗"],
+          ["G-04", "④ 検証結果", "ResultView", "タブ: 指摘 / 依存パッケージ / ビルド成果物 / ビルドログ。リスク受容・誤検知の登録、例外の取消し、ファイルを開く"],
+          ["G-05", "⑤ レポート・AI 修正指示", "ReportView", "検証の選択、書き出すもの、AI 修正指示の条件、書き出し先、書き出したファイル一覧と中身、開く・フォルダーを開く・改ざんの確認"],
+          ["G-06", "⑥ 履歴と例外", "HistoryView", "検証の一覧と 1 つ前との差、④ で開く、検証の削除、例外の一覧と取消し"],
+          ["G-07", "⑦ 稼働環境 (OS・DB)", "EnvironmentView", "検証対象の名前ごとに製品 (分類・製品・版・バージョン・メモ) を登録、照合結果、CVE の即時取り込み、フォルダーから DB を見つける、確認ポイントの結果記録、③ この環境で検証する"],
+          ["G-08", "例外の登録", "ExceptionDialog (Forms/ExceptionDialog.cs)", "承認者・理由 (10 文字以上)・期限 (任意) を入力して登録"],
+          ["G-09", "メッセージ", "MainForm 内の MessageBox", "接続の確認・使い方・コマンドでの使い方・バージョン情報・初期状態に戻す確認・起動時の接続エラー"],
+          ["G-10", "画面撮影", "ScreenTour (Forms/ScreenTour.cs)", "--shots 指定時に各画面を順に開いて PNG 保存 (利用者は通常使わない)"],
+          ["G-11", "セットアップ", "installer/setup/SetupForm.cs", "前提の確認・導入、配置、DB 作成、起動確認の進行表示"]
+        ]}}
+      ]},
+      {"title": "画面遷移", "blocks": [
+        {"p": "メイン画面のタブで ① → ⑦ を行き来する。各画面には次の作業へ進むボタンがある。"},
+        {"table": {"head": ["画面", "ボタン", "遷移先"], "widths": ["44mm", "70mm", "66mm"], "rows": [
+          ["① トレンド", "② 検証ルールを確かめる / ③ すぐ検証する", "② / ③"],
+          ["② ルール", "③ このルールで検証する", "③"],
+          ["③ 実行", "① トレンドを取り込む / ④ 検証結果を見る", "① / ④"],
+          ["④ 結果", "⑤ レポート・AI 修正指示へ / ③ 修正後に再検証する / リスク受容・誤検知として登録…", "⑤ / ③ / G-08"],
+          ["⑤ レポート", "③ AI で直したら再検証する", "③"],
+          ["⑥ 履歴", "④ で開く", "④"],
+          ["⑦ 稼働環境", "③ この環境で検証する", "③"],
+          ["メニュー ツール", "最新のトレンドを取り込む / 稼働環境と確認ポイント", "① / ⑦"]
+        ]}}
+      ]},
+      {"title": "主な画面イメージ", "break": true, "blocks": [
+        {"p": "以下は機能仕様書用に --shots (ScreenTour) で撮影した既存の画像 (docs/仕様書/img) である。撮影後にソースの変更は無い (最後のソース変更のコミットに画像も含まれる)。"},
+        {"img": "img/01_trend_kev.png", "cap": "G-01 ① トレンドの取り込み", "desc": "上段で取得元ごとの最終取得と状態を確認して STEP 1 を実行し、下段で見直し案を選んで STEP 2 でルールに反映する。取得した傾向 (KEV の CWE 別件数など) もここで見られる。", "width": "92%"},
+        {"img": "img/09_rule_sql001.png", "cap": "G-02 ② 検証ルールの定義", "desc": "左のルール一覧から選ぶと、右に検出の種類・パターン・重大度・CWE・OWASP・直し方・AI 指示などが表示され、編集・試行・保存ができる。", "width": "92%"},
+        {"img": "img/15_run_ready.png", "cap": "G-03 ③ 検証の実行", "desc": "検証するフォルダー・名前・読まないフォルダーと実施する段階を選び、「検証を開始」で実行する。進捗と段階ごとの状態が表示される。", "width": "92%"},
+        {"img": "img/18_result_sql.png", "cap": "G-04 ④ 検証結果", "desc": "判定と件数、指摘の一覧 (重大度・ルール・ファイル・行) と詳細を表示する。例外の登録やファイルを開く操作ができる。", "width": "92%"},
+        {"img": "img/21_result_exception_dialog.png", "cap": "G-08 例外の登録", "desc": "リスク受容または誤検知として登録するとき、承認者・理由 (10 文字以上)・期限を入力する。", "width": "55%"},
+        {"img": "img/25_report_ready.png", "cap": "G-05 ⑤ レポート・AI 修正指示", "desc": "書き出すレポートの種類と AI 修正指示の条件・書き出し先を選んで書き出す。書き出したファイルの中身の確認と改ざんの確認ができる。", "width": "92%"},
+        {"img": "img/28_history.png", "cap": "G-06 ⑥ 履歴と例外", "desc": "検証の一覧と、選んだ検証の 1 つ前との差 (新規・解消)、登録済みの例外の一覧を表示する。", "width": "92%"},
+        {"img": "img/29_env_sample_pg.png", "cap": "G-07 ⑦ 稼働環境 (OS・DB)", "desc": "検証対象ごとに OS・DB・.NET の製品と版・バージョンを登録し、サポート期限・パッチ・CVE の照合結果と確認ポイントの結果を記録する。", "width": "92%"}
+      ]},
+      {"title": "主な入力項目の検証規則", "blocks": [
+        {"table": {"head": ["対象", "規則"], "widths": ["40mm", "140mm"], "rows": [
+          ["検証フォルダー", "存在するフォルダーであること"],
+          ["名前", "空ならフォルダー名。例外とレポートはこの名前に紐づく"],
+          ["例外の登録", "承認者必須、理由 10 文字以上、期限は今日以降 (DB の CHECK 制約でも理由・承認者の空を禁止)"],
+          ["ルールの重大度", "0〜4 (DB の CHECK 制約)"],
+          ["ルールのパターン", "検出の種類ごとに意味が変わる。正規表現は照合 2 秒で打ち切る"],
+          ["トレンドの取得元 URL", "https:// で始まること (DB の CHECK 制約と WebFetcher の両方で検査)"],
+          ["稼働環境", "分類 → 製品 → 版 → バージョンの順に選択・入力"]
+        ]}}
+      ]}
+    ]},
+    {"title": "データ仕様", "sections": [
+      {"title": "データベース", "blocks": [
+        {"items": [
+          ["DB", "CodeSecAuditDb (SQL Server Express)。テストは DatabaseFixture が専用の DB を使う"],
+          ["作成", "db/01_schema.sql を sqlcmd -f 65001 で実行 (無ければ作る書き方で何度流しても安全)。AUTO_CLOSE を OFF にする"],
+          ["命名", "m_ マスタ (設定・ルール・取得元・製品・確認ポイント)、t_ トランザクション (取得結果・見直し案・検証結果・例外・レポート)"],
+          ["初期データ", "アプリの初回起動で BuiltInCatalog (ルール 125・取得元 11・設定)・PlatformCatalog (製品 18・確認ポイント 31) を投入"]
+        ], "head": "項目"}
+      ]},
+      {"title": "テーブル一覧", "blocks": []},
+      {"title": "__TABLES__"},
+      {"title": "テーブルの関係", "break": true, "blocks": [
+        {"table": {"head": ["親", "子", "関係"], "widths": ["40mm", "80mm", "60mm"], "rows": [
+          ["t_scan", "t_finding / t_artifact / t_dependency / t_report / t_scan_checkpoint", "外部キー (ON DELETE CASCADE)。検証を削除すると結果も消える"],
+          ["m_rule", "t_rule_history・t_finding・t_suppression・t_rule_proposal (rule_id)", "論理参照 (外部キーなし)"],
+          ["m_trend_source", "t_trend_signal・t_trend_fetch_log・t_rule_proposal (source_code)", "論理参照"],
+          ["m_platform_product", "t_lifecycle・t_cve・t_cve_fetch_state (product_code)", "論理参照"],
+          ["t_kev", "t_cve (cve_id)", "論理参照 (KEV に載る CVE は緊急)"],
+          ["m_checkpoint", "t_checkpoint_result・t_scan_checkpoint (checkpoint_code)", "論理参照"],
+          ["検証対象の名前 (target_name)", "t_scan・t_suppression・t_env_profile・t_checkpoint_result", "論理キー"]
+        ]}}
+      ]},
+      {"title": "列挙型の値", "blocks": [
+        {"table": {"head": ["列挙型", "値"], "widths": ["40mm", "140mm"], "rows": [
+          ["Severity", "0 Info 情報 / 1 Low 低 / 2 Medium 中 / 3 High 高 / 4 Critical 緊急"],
+          ["DetectorKind", "CodePattern (コメントと文字列を空白にした C#) / TextPattern (文字列を残した C#) / ConfigPattern / SqlScriptPattern / ProjectPattern / Analyzer (組み込み解析器名) / BuildDiagnostic (診断 ID) / BinaryApi / BinaryString / Dependency (vulnerable・deprecated) / Environment (eol・patch・cve・checkpoint)"],
+          ["FindingStatus", "0 Open 未対応 / 1 Accepted リスク受容 / 2 FalsePositive 誤検知"],
+          ["FindingSource", "Source / Project / Config / Build / Binary / Dependency / Environment"],
+          ["Verdict", "0 Pass 合格 / 1 ConditionalPass 条件付き合格 / 2 Incomplete 判定保留 / 3 Fail 不合格"],
+          ["CheckState", "0 NotRun 未実施 / 1 Done 実施 / 2 Failed 失敗 / 3 NotApplicable 対象なし"],
+          ["TrendSourceKind", "CisaKev / CweTop25 / OwaspTop10 / DotNetSecurityRules / DotNetReleases / AiCodeGuidance / NuGetVulnerabilities / ProductLifecycle / NvdCve / CSharpLanguage / DotNetObsoletions"],
+          ["ProposalKind / ProposalStatus", "AdjustSeverity / AddBuildRule / UpdateTrendNote / UpdateFrameworkSupport / UpdateClassification / ReviewLanguageSupport / UpdateRulePattern ／ 0 Pending / 1 Applied / 2 Rejected"],
+          ["ProductCategory", "ClientOs / ServerOs / Database / Runtime"],
+          ["CheckpointStatus", "0 Unchecked 未確認 / 1 Ok 問題なし / 2 NeedsAction 要対応 / 3 NotApplicable 対象外"]
+        ]}}
+      ]},
+      {"title": "マスタの初期データ", "blocks": [
+        {"h3": "トレンドの取得元 (m_trend_source、11 件)"},
+        {"table": {"head": ["コード", "名称", "発行者", "取得 URL (HTTPS)"], "widths": ["30mm", "50mm", "38mm", "62mm"], "rows": [
+          ["cisa-kev", "Known Exploited Vulnerabilities", "米国 CISA", "www.cisa.gov/…/known_exploited_vulnerabilities.json"],
+          ["cwe-top25", "CWE Top 25 (2025)", "MITRE", "cwe-api.mitre.org/api/v1/cwe/view/1435"],
+          ["owasp-top10", "OWASP Top 10:2025", "OWASP Foundation", "raw.githubusercontent.com/OWASP/Top10/…/index.md"],
+          ["dotnet-security-rules", ".NET コード分析のセキュリティ規則", "Microsoft (dotnet/docs)", "raw.githubusercontent.com/dotnet/docs/…/security-warnings.md"],
+          ["dotnet-releases", ".NET のリリースとサポート期限", "Microsoft (.NET チーム)", "builds.dotnet.microsoft.com/…/releases-index.json"],
+          ["nuget-vulnerabilities", "NuGet 既知の脆弱性フィード", "Microsoft (nuget.org / GitHub Advisory)", "api.nuget.org/v3/vulnerabilities/index.json"],
+          ["openssf-ai-guide", "Security-Focused Guide for AI Code Assistant Instructions", "OpenSSF", "raw.githubusercontent.com/ossf/…"],
+          ["product-lifecycle", "OS・RDBMS・ランタイムのサポート期限と最新版", "endoflife.date", "endoflife.date/api/v1/products/"],
+          ["nvd-cve", "NVD CVE API 2.0", "米国 NIST", "services.nvd.nist.gov/rest/json/cves/2.0"],
+          ["csharp-language", "C# の言語バージョンの歴史", "Microsoft (dotnet/csharplang)", "raw.githubusercontent.com/dotnet/csharplang/…"],
+          ["dotnet-obsoletions", ".NET の廃止 API (SYSLIB) の一覧", "Microsoft (dotnet/docs)", "raw.githubusercontent.com/dotnet/docs/…/obsoletions-overview.md"]
+        ]}},
+        {"h3": "稼働環境の製品 (m_platform_product、18 件)"},
+        {"p": "クライアント OS: windows。サーバー OS: windows-server, rhel, almalinux, rocky-linux, ubuntu, debian, sles, amazon-linux。DB: mssqlserver, oracle-database, postgresql, mysql, mariadb, sqlite, ibm-db2。ランタイム: dotnet, dotnetfx。"},
+        {"h3": "確認ポイント (m_checkpoint、31 件)"},
+        {"p": "WIN-01〜09 (累積更新・TLS 1.0/1.1 無効・SMBv1 無効・Defender・ASR・ファイアウォール・UAC・LAPS・BitLocker)、LNX-01〜06 (セキュリティ更新・ファイアウォール・SSH・SELinux・暗号ポリシー・AppArmor)、MSS-01〜03 (接続の暗号化・危険な機能の無効化・sa 不使用)、PG-01〜04、MY-01〜03、ORA-01〜03、DB2-01、LITE-01、NET-01 (.NET ランタイムの最新セキュリティ更新)。"}
+      ]},
+      {"title": "ファイル形式", "blocks": [
+        {"table": {"head": ["ファイル", "形式", "内容"], "widths": ["44mm", "30mm", "106mm"], "rows": [
+          ["appsettings.json", "JSON (コメント可)", "ConnectionStrings:CodeSecAudit (Windows 認証、パスワードを書かない)"],
+          ["確認結果レポート", "HTML (1 ファイル完結) / Markdown", "検証の範囲・方法・指摘の全件・例外・依存・成果物・稼働環境"],
+          ["担保報告書", "HTML", "判定・担保の宣言または担保できない理由・成果物の SHA-256・承認欄"],
+          ["AI 修正指示", "Markdown", "ルールごとの修正指示・該当箇所と前後のコード"],
+          ["インストーラー", "EXE + .sha256", "package/CodeSecAudit_Setup_v1.0.0.exe (payload.zip を埋め込み)"],
+          ["画面撮影", "PNG", "--shots・build/capture-screens.ps1 の出力"]
+        ]}}
+      ]}
+    ]},
+    {"title": "検証ルールカタログ", "sections": [
+      {"title": "ルールカタログの概要", "blocks": [
+        {"p": "同梱のルールは Rules/BuiltInCatalog.cs と BuiltInCatalog.Platform.cs に定義され、初回起動時に m_rule へ投入される。投入後は DB が正で、画面やトレンドの反映で変わる。ルールの根拠は OWASP Top 10:2025・CWE Top 25 (2025)・CISA KEV・Microsoft のセキュリティ系コード分析ルール・OpenSSF の AI コード支援の指針である (2026-10-17 時点、docs/事前調査メモ.md)。以下の重大度は同梱時の値 (base_severity) である。"}
+      ]},
+      {"title": "__RULES__"},
+      {"title": "組み込み解析器 (Analyzer)", "blocks": [
+        {"table": {"head": ["名前", "内容"], "widths": ["40mm", "140mm"], "rows": [
+          ["SqlInjection", "SQL を文字列の連結・補間で組み立てて実行している箇所を、マスク後の C# から検出"],
+          ["HardcodedSecret", "パスワード・トークン・接続文字列の資格情報などの直書き (SecretPatterns)。値は伏せて表示"],
+          ["PasswordTextBox", "パスワード入力欄の伏字設定の欠落"],
+          ["Pbkdf2Iterations", "PBKDF2 の反復回数が設定 (SHA1 1,300,000 / SHA256 600,000 / SHA512 210,000) 未満"],
+          ["FrameworkSupport", "対象のターゲットフレームワークのサポート終了・終了間近 (framework.warn_days = 180 日)"],
+          ["SecurityTodo", "セキュリティに関わる TODO・FIXME の残存"],
+          ["PgSecurityDefiner", "PostgreSQL の SECURITY DEFINER 関数で search_path を固定していない"],
+          ["EmptyCatch", "例外を握りつぶす空の catch"]
+        ]}}
+      ]}
+    ]},
+    {"title": "外部インターフェース", "sections": [
+      {"title": "コマンドライン (CodeSecAudit.App.exe)", "blocks": [
+        {"table": {"head": ["引数", "動作"], "widths": ["66mm", "114mm"], "rows": [
+          ["(なし)", "画面を開く。DB に接続できなければメッセージを出して終了コード 1"],
+          ["--scan <フォルダー>", "検証を実行し、判定と件数・理由を標準出力に出す"],
+          ["  --name 名前", "検証対象の名前 (例外・稼働環境の紐づけ)"],
+          ["  --out 出力先", "レポート 4 種を書き出す (SHA-256 を表示)"],
+          ["  --no-build / --bin 成果物フォルダー", "ビルド解析をしない / 配布する成果物を検査する"],
+          ["  --offline", "nuget.org での実在確認をしない"],
+          ["  --exclude-tests / --exclude a;b", "テストを除く / 読まないフォルダーを追加"],
+          ["  --env 製品:版:バージョン;…", "稼働環境を指定 (CVE の取り込み対象にし、名前があれば稼働環境として保存)"],
+          ["--update-trends [--apply-all]", "トレンドを取得して見直し案を作る。--apply-all で全案を反映"],
+          ["--selftest", "DB 接続・初期データ (ルール・取得元・製品・確認ポイント)・.NET SDK を確認 (何も変えない)"],
+          ["--shots <フォルダー> [--sample 名前] [--scan-target フォルダー]", "画面撮影 (ScreenTour)"]
+        ]}},
+        {"h3": "終了コード"},
+        {"table": {"head": ["コード", "意味"], "widths": ["20mm", "160mm"], "rows": [
+          ["0", "合格 (--scan)、取得の失敗なし (--update-trends)、使える (--selftest)"],
+          ["1", "条件付き合格 (--scan)。画面起動時の DB 接続失敗・初期データ投入失敗"],
+          ["2", "判定保留"],
+          ["3", "不合格"],
+          ["4", "初期データが入っていない (--selftest)"],
+          ["9", "実行できなかった (DB 接続不可・入出力エラー・通信エラー・引数不足・取得の失敗あり)"]
+        ]}}
+      ]},
+      {"title": "外部サービス", "blocks": [
+        {"table": {"head": ["相手", "方式", "内容"], "widths": ["36mm", "36mm", "108mm"], "rows": [
+          ["トレンドの取得元 11 件", "HTTPS GET (WebFetcher)", "http:// は受け付けない。gzip / brotli を自動展開。User-Agent \"CodeSecAudit/1.0 (+security-trend-updater)\""],
+          ["NVD CVE API 2.0", "HTTPS GET", "製品の CPE ごとに取り込む。初回 (または前回の全件取得から 30 日以上) は全件 (件数の多い OS は直近 cve_window_days 日)、以後は lastModStartDate/EndDate で差分 (1 回 120 日まで)。API キーなしは 30 秒に 5 回、キーありは 30 秒に 50 回を守る。キーは環境変数 NVD_API_KEY"],
+          ["endoflife.date", "HTTPS GET", "製品ごとのサポート期限・最新版を取り込み、製品ごとに入れ替える"],
+          ["nuget.org", "HTTPS (v3-flatcontainer)", "参照パッケージが実在するか (AI が作った架空の名前への対策、任意)"],
+          ["NuGet 脆弱性フィード", "HTTPS GET", "索引 → base / update ページ。小文字のパッケージ ID → [{url, severity 0〜3, versions}] を t_vuln_feed に丸ごと入れ替え"],
+          ["dotnet (SDK)", "プロセス起動", "dotnet --list-sdks、dotnet build (-p:EnableNETAnalyzers=true -p:AnalysisModeSecurity=All -p:RunAnalyzersDuringBuild=true -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=low -p:TreatWarningsAsErrors=false 等、--artifacts-path)"],
+          ["SQL Server", "ADO.NET", "Windows 認証・Encrypt=True・TrustServerCertificate=True"]
+        ]}},
+        {"note": "Web API (HTTP サーバー) は持たない。"}
+      ]},
+      {"title": "インストーラー (CodeSecAudit_Setup.exe)", "blocks": [
+        {"table": {"head": ["引数", "動作"], "widths": ["66mm", "114mm"], "rows": [
+          ["(なし)", "画面で進める"],
+          ["--quiet [オプション]", "画面を出さずに入れる (終了コード 0 成功 / 1 失敗)。--dir フォルダー / --server 接続先 / --no-sql / --no-sdk / --no-desktop / --no-launch / --close-after-check / --log ファイル"],
+          ["--download-only", "必要なものをダウンロードして検証するだけ"],
+          ["--elevated …", "セットアップ自身が昇格して呼ぶ内部用 (SQL Server・.NET SDK の導入)"]
+        ]}},
+        {"p": "処理: ① 前提の確認と導入 (SQL Server Express は公式ブートストラッパー、.NET SDK 10 は公式リリース情報の URL と SHA-512。実行前に Microsoft の Authenticode 署名 (失効確認つき) を確認し、昇格時は %SystemRoot%\\Temp に写して再確認) → ② %LOCALAPPDATA%\\Programs\\CodeSecAudit へ配置 (既存の appsettings.json は残す) → ③ db/01_schema.sql を実行 → ④ ショートカットとアンインストールの登録 (HKCU) → ⑤ --selftest と画面の起動確認。"}
+      ]}
+    ]},
+    {"title": "処理仕様", "sections": [
+      {"title": "判定のしかた", "blocks": [
+        {"ul": [
+          "不合格の閾値 (verdict.fail_threshold、既定 High) 以上の未対応が 1 件でもあれば不合格。",
+          "そうでなくても、必須の段階 (verdict.require_build / require_binary / require_dependency 既定 true、require_environment 既定 false) のどれかが「実施」でなければ判定保留 (担保できない)。",
+          "注意の閾値 (verdict.warn_threshold、既定 Medium) 以上の未対応、またはリスク受容があれば条件付き合格。",
+          "それ以外は合格 (低・情報の未対応は残ってよい)。誤検知・リスク受容は件数に数えないが、理由と承認者をレポートに必ず載せる。"
+        ]}
+      ]},
+      {"title": "ソースの見え方 (マスク)", "blocks": [
+        {"p": "CSharpMasker は C# のコメント・文字列・補間文字列・生文字列リテラル・逐語的文字列を見分け、CodePattern にはコメントと文字列を空白にした本文、TextPattern にはコメントだけを空白にした本文を渡す (行・桁の位置は保つ)。ScriptMasker は SQL などのコメントを空白にする。指摘の 1 行は、どのルールでも秘密情報らしい値 (接続文字列のパスワード・トークンなど) を伏せてから保存する。"}
+      ]},
+      {"title": "成果物と依存の検査", "blocks": [
+        {"ul": [
+          "成果物: 全ファイルの SHA-256 を取り、自分のアセンブリの参照 API (TypeRef / MemberRef) と埋め込み文字列 (#US ヒープ) を読む。成果物一式の指紋は全ファイルの相対パスと SHA-256 から作り、担保報告書の照合に使う。",
+          "依存: .csproj / Directory.Build.props の PackageReference (Version 属性・子要素・VersionOverride)、Directory.Packages.props の PackageVersion、成果物の deps.json (推移的依存) を集め、NuGet のバージョン範囲の書式で影響範囲と照合する。"
+        ]}
+      ]},
+      {"title": "稼働環境の照合", "blocks": [
+        {"ul": [
+          "サポート期限: 終了済みはルールの重さ、終了間近は中。",
+          "最新パッチ: 入っているバージョンがそのサイクルの最新より古ければルールの重さ (SQL Server は最新 GDR も見る)。",
+          "CVE: 入っているバージョンが影響範囲に入る CVE。KEV に載っていれば緊急、それ以外は CVSS の最大。",
+          "確認ポイント: 「要対応」は指摘、「未確認」は稼働環境の段階を未完了にする。検証ごとに結果の写しを t_scan_checkpoint に残す。",
+          "DatabaseDetector: パッケージ ID (Npgsql など)・接続文字列の書き方・コンテナーのイメージ名とタグ・SQL Server の互換性レベルから DB 製品と版を推定し、登録の候補にする。"
+        ]}
+      ]}
+    ]},
+    {"title": "非機能", "sections": [
+      {"title": "性能", "blocks": [
+        {"ul": [
+          "読み込むファイルは scan.max_file_kb (2048KB) まで。ビルドは build.timeout_seconds (900 秒) で打ち切る。",
+          "正規表現は照合 1 回 2 秒で打ち切る。",
+          "検証は保存済みのフィード・CVE で行い、検証のたびに大量の通信をしない。",
+          "性能の数値目標・測定結果はコードからは確認できない。"
+        ]}
+      ]},
+      {"title": "セキュリティ", "blocks": [
+        {"table": {"head": ["観点", "実装"], "widths": ["36mm", "144mm"], "rows": [
+          ["接続", "Windows 認証 (Trusted_Connection)。設定にパスワードを書かない。環境変数 CODESECAUDIT_CONNECTION で上書き可"],
+          ["SQL", "ADO.NET のパラメーターで値を渡す"],
+          ["通信", "HTTPS のみ (取得元 URL は DB の CHECK 制約でも https:// を強制)"],
+          ["秘密情報", "NVD の API キーは環境変数からのみ読み、DB・設定ファイルに保存しない。指摘の抜粋は秘密情報らしい値を伏せる。ルールの変更履歴は before/after を JSON で残す"],
+          ["レポート", "HTML は全文字列をエンコードし外部の CSS・スクリプトを読まない。外部リンクは新しいタブで開き opener を切る"],
+          ["改ざん検知", "レポートの SHA-256 を記録し照合、成果物の SHA-256 と一式の指紋を担保報告書に記載"],
+          ["ビルドの危険", "ビルドは検証対象の MSBuild 処理を実行する旨を画面とレポートに表示。成果物は一時フォルダーへ出し検証対象を汚さない"],
+          ["インストーラー", "ダウンロードは HTTPS、Authenticode 署名と SHA-512 を確認、昇格は必要な手順だけ。payload に秘密情報・開発機の設定が混ざっていないかをビルド時に確認"],
+          ["自己検査", "アプリ自身を AnalysisModeSecurity=All・NuGetAudit=all でビルド"]
+        ]}}
+      ]},
+      {"title": "ログ・エラー処理", "blocks": [
+        {"ul": [
+          "未処理例外は Application.ThreadException と AppDomain.UnhandledException で捕捉して表示する。",
+          "トレンドの取得結果は t_trend_fetch_log、ビルドのログは t_scan.build_log に残す。",
+          "ルールの変更は t_rule_history に、誰が・いつ・なぜを記録する。",
+          "コマンド実行のエラーは標準エラーに出し終了コード 9 を返す。"
+        ]}
+      ]}
+    ]},
+    {"title": "設定", "sections": [
+      {"title": "接続文字列", "blocks": [
+        {"p": "探索順は 環境変数 CODESECAUDIT_CONNECTION → 実行フォルダーの appsettings.json (ConnectionStrings:CodeSecAudit) → 既定値。既定値は Server=localhost\\SQLEXPRESS; Database=CodeSecAuditDb; Trusted_Connection=True; Encrypt=True; TrustServerCertificate=True; Application Name=CodeSecAudit (資格情報なし)。"}
+      ]},
+      {"title": "設定 (m_setting) の初期値", "blocks": [
+        {"table": {"head": ["キー", "既定値", "説明"], "widths": ["52mm", "34mm", "94mm"], "rows": [
+          ["verdict.fail_threshold", "High", "この重大度以上の未対応が 1 件でもあれば不合格"],
+          ["verdict.warn_threshold", "Medium", "この重大度以上の未対応があれば条件付き合格"],
+          ["verdict.require_build / require_binary / require_dependency", "true", "合格 (担保) に各段階の実施が必須"],
+          ["verdict.require_environment", "false", "稼働環境の検査を必須にするか"],
+          ["verdict.feed_max_age_days", "7", "脆弱性フィードがこれより古ければ依存の検査を実施とみなさない"],
+          ["crypto.pbkdf2_min_sha1 / sha256 / sha512", "1300000 / 600000 / 210000", "PBKDF2 の最小反復回数 (OWASP)"],
+          ["framework.warn_days", "180", "サポート終了まで何日を切ったら指摘するか"],
+          ["framework.support_table / support_source", "同梱の既定値 (JSON)", ".NET のチャネルごとのサポート終了日と根拠 (トレンドで更新)"],
+          ["trend.kev_window_days / kev_rank_limit / top25_rank_limit", "365 / 15 / 10", "見直し案の基準"],
+          ["scan.exclude_directories", "既定の除外フォルダー", "読まないフォルダー (; 区切り)"],
+          ["scan.max_file_kb", "2048", "読み込むファイルの上限"],
+          ["build.timeout_seconds", "900", "ビルドの制限時間"],
+          ["dependency.deprecated", "JSON (System.Data.SqlClient 等)", "非推奨パッケージと移行先"]
+        ]}}
+      ]},
+      {"title": "環境変数", "blocks": [
+        {"items": [
+          ["CODESECAUDIT_CONNECTION", "接続文字列 (appsettings.json より優先)"],
+          ["NVD_API_KEY", "NVD CVE API のキー (任意。取得回数の上限が上がる)"]
+        ], "head": "変数"}
+      ]}
+    ]},
+    {"title": "ビルド・配置・運用", "sections": [
+      {"title": "ビルドと配置", "blocks": [
+        {"table": {"head": ["スクリプト", "内容"], "widths": ["50mm", "130mm"], "rows": [
+          ["build/setup-database.ps1", "db/01_schema.sql を sqlcmd (-f 65001) で実行し DB とテーブルを作る。接続先の既定は localhost\\SQLEXPRESS"],
+          ["build/run-app.ps1", "アプリをビルドして起動 (Debug 既定 / Release)"],
+          ["build/create-shortcut.ps1", "必要ならビルドしてデスクトップにショートカットを作る (同名は上書き)"],
+          ["build/capture-screens.ps1", "アプリを起動しタブを順に切り替えて PrintWindow で PNG 保存"],
+          ["installer/build-setup.ps1", "アプリを self-contained (win-x64) で発行 → db・README・利用手順書と payload.zip に詰める → 秘密情報・開発機の設定の混入を確認 → .NET Fx 4.8 のセットアップに埋め込んでビルド → package\\CodeSecAudit_Setup_v<版>.exe"]
+        ]}}
+      ]},
+      {"title": "運用", "blocks": [
+        {"ul": [
+          "トレンドは ① の STEP 1 / STEP 2 (またはコマンド --update-trends) で定期的に取り込む。",
+          "CI ではビルド後に --scan と --out を実行し、終了コードで合否を判断する。",
+          "例外には期限を付け、⑥ で期限切れを確認する。",
+          "同梱ルールはメニュー「同梱のルールを初期状態に戻す」で戻せる (変更履歴に restore が残る)。"
+        ]}
+      ]}
+    ]},
+    {"title": "テスト", "sections": [
+      {"title": "テストの種類と件数", "blocks": [
+        {"table": {"head": ["ファイル", "[Fact]", "[Theory] (データ数)", "ケース", "内容"], "widths": ["40mm", "14mm", "28mm", "14mm", "84mm"], "rows": [
+          ["AnalyzerTests.cs", "29", "4 (18)", "47", "組み込み解析器"],
+          ["DependencyTests.cs", "9", "3 (19)", "28", "依存パッケージ・バージョン範囲"],
+          ["EngineTests.cs", "10", "2 (11)", "21", "ルールエンジン"],
+          ["IntegrationTests.cs", "11", "0", "11", "本物の SQL Server と dotnet build を使う通しの検証"],
+          ["MaskerTests.cs", "17", "2 (10)", "27", "C#・SQL のマスク"],
+          ["PlatformRuleTests.cs", "6", "4 (100)", "106", "稼働環境・DB 方言のルール"],
+          ["PlatformTests.cs", "26", "7 (36)", "62", "稼働環境の照合・取り込み"],
+          ["RuleCatalogTests.cs", "7", "5 (76 + 全ルール 125)", "208", "同梱ルールの形・各ルールの検出"],
+          ["TrendTests.cs", "13", "1 (4)", "17", "トレンドの解析と見直し案"],
+          ["VerdictAndReportTests.cs", "19", "0", "19", "判定とレポート"],
+          ["合計", "147", "28 (399)", "546", ""]
+        ]}},
+        {"p": "件数はテストコードの属性 ([Fact]・[InlineData]・全ルールを対象にする [MemberData]) から数えた (本書作成時にテストは実行していない)。README の 546 件と一致する。実行方法: dotnet test。"}
+      ]}
+    ]},
+    {"title": "制約事項・既知の課題", "sections": [
+      {"title": "制約事項", "blocks": [
+        {"ul": [
+          "ソース解析の対象言語は C# (SQL・設定・コンテナー定義は正規表現による検査)。",
+          "ビルド解析には .NET SDK が必要で、検証対象の MSBuild 処理を実行する。",
+          "トレンド・CVE の取得には外部への HTTPS 接続が必要。NVD は取得回数の制限があり、API キーなしでは取り込みに時間がかかる。",
+          "アプリ内の利用者認証・権限は無い。"
+        ]}
+      ]},
+      {"title": "既知の課題", "blocks": [
+        {"ul": [
+          "アプリ本体の csproj に版数 (Version) の指定が無い (インストーラーは 1.0.0)。",
+          "テーブル間は t_scan の子以外に外部キーが無く、整合性はアプリ側で保つ。"
+        ]}
+      ]}
+    ]},
+    {"title": "ソースファイル一覧", "appendix": true, "sections": [
+      {"title": "CodeSecAudit.App", "blocks": [
+        {"table": {"head": ["ファイル", "行数", "役割"], "widths": ["58mm", "14mm", "108mm"], "rows": [
+          ["Program.cs", "248", "起動・コマンド (--scan / --update-trends / --selftest / --shots)"],
+          ["Forms/MainForm.cs", "270", "メイン画面 (メニュー・検証基準バー・7 タブ)"],
+          ["Forms/ExceptionDialog.cs", "95", "例外の登録"],
+          ["Forms/ScreenTour.cs", "462", "画面撮影"],
+          ["UiTheme.cs", "313", "色・部品・表の共通処理"],
+          ["Views/ViewBase.cs", "138", "各タブの共通部"],
+          ["Views/TrendView.cs", "447", "① トレンドの取り込み"],
+          ["Views/RuleView.cs", "622", "② 検証ルールの定義"],
+          ["Views/RunView.cs", "268", "③ 検証の実行"],
+          ["Views/ResultView.cs", "452", "④ 検証結果"],
+          ["Views/ReportView.cs", "265", "⑤ レポート・AI 修正指示"],
+          ["Views/HistoryView.cs", "213", "⑥ 履歴と例外"],
+          ["Views/EnvironmentView.cs", "608", "⑦ 稼働環境"]
+        ]}}
+      ]},
+      {"title": "CodeSecAudit.Core", "blocks": [
+        {"table": {"head": ["ファイル", "行数", "役割"], "widths": ["66mm", "14mm", "100mm"], "rows": [
+          ["Analysis/CSharpMasker.cs, ScriptMasker.cs", "462 / 241", "C#・スクリプトのマスク"],
+          ["Analysis/SourceScanner.cs, DatabaseDetector.cs", "230 / 153", "ファイル収集・DB 製品の推定"],
+          ["Rules/BuiltInCatalog.cs, BuiltInCatalog.Platform.cs", "658 / 368", "同梱ルール 125・取得元 11・設定"],
+          ["Rules/PlatformCatalog.cs, LanguageCatalog.cs", "246 / 45", "製品 18・確認ポイント 31・対応言語"],
+          ["Rules/RuleEngine.cs, AnalysisContext.cs", "334 / 188", "ルールの実行・指紋・抜粋の伏せ"],
+          ["Rules/Analyzers/*", "約 1,340", "組み込み解析器 8 種と秘密情報のパターン"],
+          ["Build/BuildVerifier.cs", "360", "ビルド解析"],
+          ["Binary/AssemblyInspector.cs", "382", "成果物の検査"],
+          ["Dependencies/DependencyChecker.cs, NuGetVersion.cs", "456 / 228", "依存パッケージの検査・バージョン範囲"],
+          ["Trends/*", "約 890", "取得・解析・見直し案"],
+          ["Platform/*", "約 1,140", "サポート期限・CVE の取り込み・稼働環境の照合"],
+          ["Reporting/*", "約 880", "HTML・Markdown のレポート"],
+          ["Repositories/*", "約 1,220", "DB の読み書き"],
+          ["Services/*", "約 1,800", "検証・トレンド・稼働環境・判定・レポートのサービス"],
+          ["Data/AppConfig.cs, SqlDatabase.cs", "76 / 212", "接続設定・DB 接続"],
+          ["Models/*", "約 780", "モデル・列挙型・表示名"]
+        ]}}
+      ]},
+      {"title": "その他", "blocks": [
+        {"table": {"head": ["ファイル", "行数", "役割"], "widths": ["66mm", "14mm", "100mm"], "rows": [
+          ["db/01_schema.sql", "457", "テーブル定義"],
+          ["installer/setup/SetupEngine.cs, Prerequisites.cs, SetupForm.cs, Program.cs", "744 / 658 / 238 / 77", "インストーラー"],
+          ["installer/build-setup.ps1", "78", "インストーラーの作成"],
+          ["build/*.ps1", "302", "DB 作成・起動・ショートカット・画面撮影"],
+          ["tests/CodeSecAudit.Tests/*", "約 2,860", "テスト (13 ファイル)"]
+        ]}}
+      ]}
+    ]}
+  ]
+}
